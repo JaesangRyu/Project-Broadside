@@ -161,7 +161,8 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
   · 데미지: 포격(마법) — 선체 저항 적용 / 충각(물리) — 방어력 적용 / 일제 사격(고정) — 모두 무시.<br>
   · 혼자 적진에 들어가면 모든 포문이 집중됩니다. 아군 웨이브와 함께 공성하세요.<br>
   · <b>전장의 안개</b>: 아군이 보는 곳의 적만 공격할 수 있습니다(적도 마찬가지). 섬·해무·연막이 시야를 가립니다. 일반 무기를 쏘면 1.5초간 내 위치가 드러나고, <b>은밀 무기</b>(소음 석궁 계열)는 드러나지 않습니다.<br>
-  · <b>해무 은폐지</b> 안의 함선은 45m 이내로 접근하거나 같은 해무 안에 있어야 보입니다. <b>관측 등대</b>를 3초 점령하면 넓은 시야와 은신 감지를 얻습니다. <b>정찰 부표</b>로 길목을 밝히세요.<br>
+  · <b>해무</b> 안의 함선은 45m 이내로 붙거나 같은 해무 안에 있어야 보입니다. 해무 안에서는 대포를 쏴도 위치가 드러나지 않습니다(날아오는 포탄은 보임). 항로 바로 옆 <b>매복 해무 6곳</b>(미니맵 점선 원)에서는 지나가는 배를 일방적으로 노릴 수 있습니다.<br>
+  · 매복 대응: <b>정찰 부표</b>(110m 안의 해무를 밝힘) · <b>조명탄</b> · 아군 포대 사거리 안에서는 해무도 보입니다. <b>관측 등대</b>를 3초 점령하면 넓은 시야와 은신 감지를 얻습니다.<br>
   · 무기는 <b>함선 전용 / 건물 전용 / 전체</b>로 나뉩니다. 1차 → 2차 → 3차로 조합하세요(하위 재료를 갖고 있으면 그만큼 싸집니다).<br>
   · 골드는 막타 없이 근처에만 있으면 나눠 받습니다. 중앙 해역의 크라켄·바다 거북, 고대 항해 일지, 요원/선장 구출, 무역 화물이 판도를 바꿉니다.</p>
   <div class="foot"><span></span><button class="btn gold" data-back>확인</button></div>
@@ -432,17 +433,19 @@ const M4 = {
 
 // ---- 02_ocean.js ----
 // ============================================================
-// Ocean: 6 Gerstner waves (long swells + chop) shared by GPU shader and CPU buoyancy
+// Ocean: 8 Gerstner waves (wind-sea spectrum) shared by GPU shader and CPU buoyancy
 // ============================================================
 const Ocean = {
-  N: 6,
-  dirs: [0.55, 0.85, 0.2, 1.25, -0.25, 1.75],      // swell mostly from one quarter, chop spread
-  lens: [118, 74, 46, 28, 17, 10.5],               // wavelength (m)
-  steep: [0.15, 0.16, 0.15, 0.13, 0.11, 0.09],
+  N: 8,
+  wind: 0.6,
+  // a wind-sea spectrum: long swell along the wind, shorter waves fanned out to either side
+  dirs: [0, 0.34, -0.42, 0.74, -0.22, 1.08, -0.86, 0.5].map(d => 0.6 + d),
+  lens: [150, 104, 76, 57, 42, 31, 23, 17],          // wavelength (m)
+  steep: [0.1, 0.12, 0.13, 0.13, 0.12, 0.1, 0.09, 0.07],
   amp: 1.0,   // weather multiplier
   time: 0,
-  data: new Float32Array(24), // per wave: dx, dz, k, c
-  qa: new Float32Array(12),   // per wave: Q, A
+  data: new Float32Array(32), // per wave: dx, dz, k, c
+  qa: new Float32Array(16),   // per wave: Q, A
   update() {
     for (let i = 0; i < this.N; i++) {
       const k = TAU / this.lens[i], c = Math.sqrt(9.8 / k);
@@ -647,8 +650,8 @@ const ULT_LEVEL = 6;
 // ---------- creeps / minions / structures ----------
 const MINIONS = {
   sloop: { name: '소형 호위선', hp: 300, regen: 0, armor: 1, mr: 0.05, spd: 22, turn: 2.2, rad: 6, vis: 170, gold: 26, xp: 34, model: 'sloop', w: { dmg: 16, cd: 1.2, range: 105, proj: 'ball', arc: 'all', fx: { struct: 1.6 } } },
-  cog: { name: '중형 보급선', hp: 460, regen: 0, armor: 2, mr: 0.08, spd: 21, turn: 1.8, rad: 8, vis: 180, gold: 40, xp: 52, model: 'cog', heal: 6, w: { dmg: 24, cd: 1.8, range: 150, proj: 'shell', arc: 'all', fx: { aoe: 16, struct: 1.8 } } },
-  liner: { name: '대형 전열함', hp: 1200, regen: 0, armor: 6, mr: 0.15, spd: 20, turn: 1.1, rad: 12, vis: 190, gold: 80, xp: 90, model: 'liner', w: { dmg: 46, cd: 1.9, range: 160, proj: 'ball', arc: 'all', fx: { struct: 1.8 } } },
+  cog: { name: '중형 보급선', hp: 460, regen: 0, armor: 2, mr: 0.08, spd: 21, turn: 1.8, rad: 8, vis: 180, gold: 40, xp: 52, model: 'cog', heal: 6, w: { dmg: 24, cd: 1.8, range: 120, proj: 'shell', arc: 'all', fx: { aoe: 16, struct: 1.8 } } },
+  liner: { name: '대형 전열함', hp: 1200, regen: 0, armor: 6, mr: 0.15, spd: 20, turn: 1.1, rad: 12, vis: 190, gold: 80, xp: 90, model: 'liner', w: { dmg: 46, cd: 1.9, range: 135, proj: 'ball', arc: 'all', fx: { struct: 1.8 } } },
   alch: { name: '알케미트 전함', hp: 5000, regen: 8, armor: 10, mr: 0.25, spd: 22, turn: 0.9, rad: 15, vis: 220, gold: 350, xp: 300, model: 'alch', w: { dmg: 110, cd: 2.0, range: 180, proj: 'ball', arc: 'all', fx: { aoe: 26, struct: 1.5 } } },
 };
 const MONSTERS = {
@@ -658,11 +661,11 @@ const MONSTERS = {
   kraken: { name: '크라켄', hp: 7500, regen: 10, armor: 8, mr: 0.3, spd: 0, rad: 26, gold: 300, xp: 450, model: 'kraken', w: { dmg: 90, cd: 2.4, range: 130, proj: 'slam', arc: 'all', fx: { aoe: 40, stun: 0.5 } }, buff: 'kraken' },
 };
 const STRUCTS = {
-  tower1: { name: '외곽 방어 포대', hp: 2600, armor: 9, mr: 0.22, rad: 16, vis: 230, gold: 200, w: { dmg: 105, cd: 1.4, range: 175, proj: 'ball', arc: 'all' }, model: 'tower' },
-  tower2: { name: '내곽 방어 포대', hp: 3000, armor: 11, mr: 0.25, rad: 16, vis: 230, gold: 240, w: { dmg: 120, cd: 1.4, range: 175, proj: 'ball', arc: 'all' }, model: 'tower' },
-  yard: { name: '조선소', hp: 2800, armor: 9, mr: 0.22, rad: 22, vis: 200, gold: 280, w: { dmg: 65, cd: 1.5, range: 150, proj: 'ball', arc: 'all' }, model: 'yard' },
-  guard: { name: '요새 수호 포대', hp: 2700, armor: 12, mr: 0.25, rad: 16, vis: 230, gold: 240, w: { dmg: 130, cd: 1.3, range: 180, proj: 'ball', arc: 'all' }, model: 'tower' },
-  fort: { name: '본부 요새', hp: 4600, armor: 13, mr: 0.28, rad: 40, vis: 260, gold: 0, w: { dmg: 150, cd: 1.2, range: 200, proj: 'ball', arc: 'all' }, model: 'fort' },
+  tower1: { name: '외곽 방어 포대', hp: 2600, armor: 9, mr: 0.22, rad: 16, vis: 230, gold: 200, w: { dmg: 105, cd: 1.4, range: 140, proj: 'ball', arc: 'all' }, model: 'tower' },
+  tower2: { name: '내곽 방어 포대', hp: 3000, armor: 11, mr: 0.25, rad: 16, vis: 230, gold: 240, w: { dmg: 120, cd: 1.4, range: 140, proj: 'ball', arc: 'all' }, model: 'tower' },
+  yard: { name: '조선소', hp: 2800, armor: 9, mr: 0.22, rad: 22, vis: 200, gold: 280, w: { dmg: 65, cd: 1.5, range: 125, proj: 'ball', arc: 'all' }, model: 'yard' },
+  guard: { name: '요새 수호 포대', hp: 2700, armor: 12, mr: 0.25, rad: 16, vis: 230, gold: 240, w: { dmg: 130, cd: 1.3, range: 145, proj: 'ball', arc: 'all' }, model: 'tower' },
+  fort: { name: '본부 요새', hp: 4600, armor: 13, mr: 0.28, rad: 40, vis: 260, gold: 0, w: { dmg: 150, cd: 1.2, range: 160, proj: 'ball', arc: 'all' }, model: 'fort' },
 };
 
 const XP_TABLE = [0, 0, 230, 520, 880, 1310, 1810, 2380, 3020, 3730, 4510, 5360, 6280, 7270, 8330, 9460];
@@ -730,8 +733,10 @@ const World = {
     this.camps = camps;
     this.ports = [{ x: -505, z: -505 }, { x: 505, z: 505 }];
     // 해무 은폐지: river, jungle, and lane-side coves (mirrored)
-    const mh = [{ x: -100, z: -100, r: 50 }, { x: -315, z: -50, r: 40 }, { x: -50, z: 315, r: 40 }, { x: -115, z: 205, r: 34 }, { x: -205, z: 115, r: 34 }, { x: -370, z: -120, r: 36 }, { x: -120, z: 370, r: 36 }];
-    this.mists = []; for (const m of mh) { this.mists.push(m); this.mists.push({ x: -m.x, z: -m.z, r: m.r }); }
+    const mh = [{ x: -100, z: -100, r: 50 }, { x: -315, z: -50, r: 40 }, { x: -50, z: 315, r: 40 }, { x: -115, z: 205, r: 34 }, { x: -205, z: 115, r: 34 }, { x: -370, z: -120, r: 36 }, { x: -120, z: 370, r: 36 },
+      // 매복 해무 (ambush coves): ~90 m off a lane, inside cannon range of lane traffic
+      { x: 20, z: 122, r: 34, ambush: 1 }, { x: 150, z: 356, r: 36, ambush: 1 }, { x: -352, z: 96, r: 32, ambush: 1 }];
+    this.mists = []; for (const m of mh) { this.mists.push(m); this.mists.push({ x: -m.x, z: -m.z, r: m.r, ambush: m.ambush }); }
     // 관측 등대 (capturable lookout islets)
     this.lighthouses = [{ x: -240, z: 0 }, { x: 240, z: 0 }, { x: 0, z: -240 }, { x: 0, z: 240 }];
     const channels = [];
@@ -789,6 +794,12 @@ const World = {
 
   _finish(water, noise, sym) {
     const n = this.HN, s = this.half * 2;
+    // "what you see is where you can sail": remove water slivers too narrow for a ship (< ~5 cells ≈ 20 m)
+    // morphological opening = erode (keep cells ≥3 cells from land) then dilate back by 2 cells
+    { const R = 2, dW = chamfer(water, n, 1), core = new Uint8Array(n * n);
+      for (let k = 0; k < n * n; k++) core[k] = water[k] && dW[k] > R ? 1 : 0;
+      const dC = chamfer(core, n, 0);
+      for (let k = 0; k < n * n; k++) if (water[k] && !core[k] && dC[k] > R + 0.5) water[k] = 0; }
     // connectivity: flood from base 0
     const seen = new Uint8Array(n * n), st = [];
     const [bi, bj] = this.cellH(this.bases[0].x, this.bases[0].z);
@@ -822,8 +833,10 @@ const World = {
     const N = this.NN, ns = s / N; this.nav = new Uint8Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = (i + 0.5) * ns - this.half, z = (j + 0.5) * ns - this.half;
-      let hmax = -99; for (const [ox, oz] of [[0, 0], [-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) hmax = Math.max(hmax, this.heightAt(x + ox * ns, z + oz * ns));
-      this.nav[j * N + i] = hmax > -2.6 ? 1 : 0;
+      // open if the cell centre is clearly water and nothing within ~4 m reaches the visible shoreline
+      let bad = this.heightAt(x, z) > -0.9;
+      for (let a = 0; a < 8 && !bad; a++) if (this.heightAt(x + Math.cos(a * PI / 4) * 4, z + Math.sin(a * PI / 4) * 4) > -0.2) bad = true;
+      this.nav[j * N + i] = bad ? 1 : 0;
     }
     // vision
     const V = this.VN, vs = s / V; this.vblock = new Uint8Array(V * V); this.mist = new Uint8Array(V * V);
@@ -858,15 +871,23 @@ const World = {
   },
   // push a point out of blocked water/land (returns new [x,z])
   pushOut(x, z, rad) {
-    const h = this.heightAt(x, z);
-    if (h < -2.2 && x > -this.half + rad && x < this.half - rad && z > -this.half + rad && z < this.half - rad) return null;
-    // gradient toward deeper water
-    const e = 6; let gx = this.heightAt(x + e, z) - this.heightAt(x - e, z), gz = this.heightAt(x, z + e) - this.heightAt(x, z - e);
-    let l = Math.hypot(gx, gz); if (l < 1e-4) { gx = -x; gz = -z; l = Math.hypot(gx, gz) || 1; gx = -gx; gz = -gz; }
-    const push = clamp((h + 2.2) * 0.9 + 0.5, 0.5, 6);
-    let nx = x - gx / l * push, nz = z - gz / l * push;
-    nx = clamp(nx, -this.half + rad, this.half - rad); nz = clamp(nz, -this.half + rad, this.half - rad);
-    return [nx, nz];
+    // hull ring: keep the visible hull off the visible shoreline (h ≈ 0)
+    const H = this.half, r = Math.min(rad * 0.55, 7);
+    let px = 0, pz = 0, hit = false;
+    const hc = this.heightAt(x, z);
+    if (hc > -0.9) {
+      hit = true;
+      const e = 5; let gx = this.heightAt(x + e, z) - this.heightAt(x - e, z), gz = this.heightAt(x, z + e) - this.heightAt(x, z - e);
+      let l = Math.hypot(gx, gz); if (l < 1e-4) { gx = x; gz = z; l = Math.hypot(gx, gz) || 1; }
+      const push = clamp((hc + 0.9) * 0.9 + 0.6, 0.6, 6); px -= gx / l * push; pz -= gz / l * push;
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = k * PI / 4, c = Math.cos(a), sn = Math.sin(a), hs = this.heightAt(x + c * r, z + sn * r);
+      if (hs > -0.2) { hit = true; const f = clamp((hs + 0.2) * 0.5 + 0.25, 0.25, 2.5); px -= c * f; pz -= sn * f; }
+    }
+    const inB = x > -H + rad && x < H - rad && z > -H + rad && z < H - rad;
+    if (!hit && inB) return null;
+    return [clamp(x + px, -H + rad, H - rad), clamp(z + pz, -H + rad, H - rad)];
   },
   nearestOpen(x, z) {
     let i = this.navIdx(x, z); if (!this.nav[i]) return [x, z];
@@ -1043,6 +1064,7 @@ class MB {
     this.v(a, n, col, mt); this.v(b, n, col, mt); this.v(c, n, col, mt);
   }
   triN(a, b, c, na, nb, nc, col, mt) { this.v(a, na, col, mt); this.v(b, nb, col, mt); this.v(c, nc, col, mt); }
+  triV(a, b, c, na, nb, nc, col, ma, mb, mc) { this.v(a, na, col, ma); this.v(b, nb, col, mb); this.v(c, nc, col, mc); }
   quad(a, b, c, d, col, mt) { this.tri(a, b, c, col, mt); this.tri(a, c, d, col, mt); }
   box(x0, y0, z0, x1, y1, z1, col, mt = M_WOOD) {
     const p = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
@@ -1234,48 +1256,56 @@ function buildShip(cfg) {
   if (cfg.extra) cfg.extra(S);
   return mb;
 }
-function squareSail(mb, x, yb, yt, wTop, wBot, billow, col, mt, tattered) {
-  const nx = 6, ny = 5, P = [];
-  for (let j = 0; j <= ny; j++) { P.push([]); for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, w = lerp(wBot, wTop, v), z = (u - 0.5) * w, y = lerp(yb, yt, v); const b = billow * (1 - Math.pow(2 * u - 1, 2)) * Math.sin(v * PI * 0.9 + 0.15); P[j].push([x + b, y, z, b / Math.max(billow, 0.01)]); } }
+// One continuous piece of cloth: shared vertices, smooth (averaged) normals and a per-vertex
+// flutter weight, so the wind moves the whole sheet together instead of tearing it into tiles.
+// P(u,v) → [x,y,z] on the sail, W(u,v) → 0..1 how free the cloth is there (0 = lashed to a spar),
+// out = which side the belly faces (normals point that way, the shader pushes the cloth along them).
+function cloth(mb, nx, ny, P, W, col, mt, out, skip) {
+  const V = [], N = [], F = [], id = (i, j) => j * (nx + 1) + i;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { V.push(P(i / nx, j / ny)); N.push([0, 0, 0]); F.push(0.03 + 0.97 * clamp(W(i / nx, j / ny), 0, 1)); }
+  const acc = (a, b, c) => { const A = V[a], B = V[b], Cc = V[c], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = Cc[0] - A[0], vy = Cc[1] - A[1], vz = Cc[2] - A[2]; const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; for (const k of [a, b, c]) { N[k][0] += n[0]; N[k][1] += n[1]; N[k][2] += n[2]; } };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { acc(id(i, j), id(i + 1, j), id(i + 1, j + 1)); acc(id(i, j), id(i + 1, j + 1), id(i, j + 1)); }
+  let dot = 0; for (const n of N) dot += n[0] * out[0] + n[1] * out[1] + n[2] * out[2];
+  const sg = dot < 0 ? -1 : 1;
+  for (const n of N) { const l = Math.hypot(n[0], n[1], n[2]) || 1; n[0] *= sg / l; n[1] *= sg / l; n[2] *= sg / l; }
+  const M = k => [mt[0], mt[1], F[k], mt[3]];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    if (tattered && ((i * 7 + j * 3) % 5 === 0) && j < ny - 1) continue;
-    const a = P[j][i], b = P[j][i + 1], c = P[j + 1][i + 1], d = P[j + 1][i];
-    const f = (a[3] + c[3]) * 0.5 * 0.8 + 0.2;
-    mb.quad(a.slice(0, 3), b.slice(0, 3), c.slice(0, 3), d.slice(0, 3), col, [mt[0], mt[1], f, mt[3]]);
+    if (skip && skip(i, j)) continue;
+    const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1);
+    mb.triV(V[a], V[b], V[c], N[a], N[b], N[c], col, M(a), M(b), M(c));
+    mb.triV(V[a], V[c], V[d], N[a], N[c], N[d], col, M(a), M(c), M(d));
   }
+}
+function squareSail(mb, x, yb, yt, wTop, wBot, billow, col, mt, tattered) {
+  // head lashed to the yard (v=1), belly deepest a little below centre, foot curving up at the corners
+  const P = (u, v) => { const w = lerp(wBot, wTop, v), z = (u - 0.5) * w, s = 1 - Math.pow(2 * u - 1, 2);
+    const belly = billow * s * Math.sin(v * PI * 0.92 + 0.12) * (1 - 0.25 * v);
+    return [x + belly, lerp(yb, yt, v) + Math.pow(1 - v, 4) * s * 0.06 * (yt - yb), z]; }; // foot gently arched
+  const W = (u, v) => { const s = 1 - Math.pow(2 * u - 1, 2); return (1 - Math.pow(v, 3)) * (0.35 + 0.65 * s); };
+  cloth(mb, 12, 9, P, W, col, mt, [1, 0, 0], tattered ? (i, j) => j < 6 && ((i * 7 + j * 3) % 9 === 0 || (i * 5 + j) % 13 === 0) : null);
 }
 function lateenSail(mb, p0, p1, p2, billow, col, mt, tattered) {
-  // triangle p0 (fore-low), p1 (aft-high), p2 (aft-low boom end), billow along z
-  const N = 5;
-  const pt = (u, v) => { // barycentric over triangle
-    const a = 1 - u - v; const x = a * p0[0] + u * p1[0] + v * p2[0], y = a * p0[1] + u * p1[1] + v * p2[1];
-    const b = billow * 4 * a * u + billow * 3 * a * v * 0.5; return [x, y, b, Math.min(1, b / billow)];
-  };
-  for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) {
-    if (tattered && (i + j * 2) % 4 === 1) continue;
-    const a = pt(i / N, j / N), b = pt((i + 1) / N, j / N), c = pt(i / N, (j + 1) / N);
-    mb.tri(a.slice(0, 3), b.slice(0, 3), c.slice(0, 3), col, [mt[0], mt[1], 0.25 + (a[3] + b[3] + c[3]) / 4, mt[3]]);
-    if (j < N - i - 1) { const d = pt((i + 1) / N, (j + 1) / N); mb.tri(b.slice(0, 3), d.slice(0, 3), c.slice(0, 3), col, [mt[0], mt[1], 0.25 + (b[3] + c[3] + d[3]) / 4, mt[3]]); }
-  }
+  // triangle p0 (fore-low tack), p1 (aft-high peak on the yard), p2 (aft-low clew); belly along z
+  const P = (u, v) => { const a = (1 - u) * (1 - v), b = u * (1 - v), c = v;
+    const x = a * p0[0] + b * p2[0] + c * p1[0], y = a * p0[1] + b * p2[1] + c * p1[1];
+    return [x, y, billow * 3.2 * (1 - v) * v * Math.sin(Math.max(u, 0.05) * PI * 0.85) + billow * 0.6 * u * (1 - v)]; };
+  const W = (u, v) => (1 - v) * Math.sin(u * PI * 0.9 + 0.1) + 0.2 * u * (1 - v);
+  cloth(mb, 10, 9, P, W, col, mt, [0, 0, 1], tattered ? (i, j) => j < 7 && (i + j * 2) % 7 === 1 : null);
 }
 function gaffSail(mb, x, yb, yt, len, billow, col, mt) {
-  const nx = 5, ny = 4;
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const P = (ii, jj) => { const u = ii / nx, v = jj / ny; const top = yt + u * 2.2 * 0.9, y = lerp(yb + u * 0.2, top, v), xx = x - u * len * lerp(1, 0.9, v); const b = billow * Math.sin(u * PI) * Math.sin(v * PI * 0.9 + 0.1); return [xx, y, b]; };
-    mb.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), col, [mt[0], mt[1], 0.3 + 0.5 * Math.sin(i / nx * PI), mt[3]]);
-  }
+  const P = (u, v) => { const top = yt + u * 2.2 * 0.9, y = lerp(yb + u * 0.2, top, v), xx = x - u * len * lerp(1, 0.9, v); return [xx, y, billow * Math.sin(u * PI) * Math.sin(v * PI * 0.9 + 0.1)]; };
+  cloth(mb, 10, 8, P, (u, v) => Math.sin(u * PI) * (0.4 + 0.6 * Math.sin(v * PI)), col, mt, [0, 0, 1]);
 }
 function jibSail(mb, tip, mastTop, col, mt, deckY) {
   const lowAft = [mastTop[0] + 0.5, deckY + 1.6, 0], hi = [lerp(tip[0], mastTop[0], 0.55), lerp(tip[1], mastTop[1], 0.55), 0];
-  const N = 4;
-  for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N; const a0 = [lerp(tip[0], hi[0], t0), lerp(tip[1], hi[1], t0), 0], a1 = [lerp(tip[0], hi[0], t1), lerp(tip[1], hi[1], t1), 0]; const b0 = [lerp(tip[0], lowAft[0], t0), lerp(tip[1], lowAft[1], t0), 0.9 * Math.sin(t0 * PI)], b1 = [lerp(tip[0], lowAft[0], t1), lerp(tip[1], lowAft[1], t1), 0.9 * Math.sin(t1 * PI)]; mb.quad(a0, a1, b1, b0, col, [mt[0], mt[1], 0.5, mt[3]]); }
+  // u runs along the forestay (luff), v from the luff toward the clew
+  const P = (u, v) => { const lx = lerp(tip[0], hi[0], u), ly = lerp(tip[1], hi[1], u), cx = lerp(tip[0], lowAft[0], u), cy = lerp(tip[1], lowAft[1], u);
+    return [lerp(lx, cx, v), lerp(ly, cy, v), 1.1 * Math.sin(u * PI) * Math.sin(v * PI * 0.8 + 0.2) * (0.4 + 0.6 * v)]; };
+  cloth(mb, 8, 6, P, (u, v) => Math.sin(u * PI) * v, col, mt, [0, 0, 1]);
 }
 function flag(mb, at, w, h, dir) {
-  const nx = 5, ny = 2;
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const P = (ii, jj) => [at[0] + dir * ii / nx * w, at[1] - jj / ny * h, at[2]];
-    mb.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), PAL.white, [1, 0.15, 0.4 + 1.2 * (i + 0.5) / nx, 0.05]);
-  }
+  const P = (u, v) => [at[0] + dir * u * w, at[1] - v * h, at[2] + Math.sin(u * PI * 1.5) * 0.12 * w * u];
+  cloth(mb, 8, 2, P, (u) => 0.25 + u, PAL.white, [1, 0.15, 0, 0.05], [0, 0, 1]);
 }
 
 // ---------------- ship configs ----------------
@@ -1587,7 +1617,7 @@ uniform mat4 u_vp; uniform mat4 u_model; uniform float u_time; uniform float u_b
 out vec3 v_wp; out vec3 v_n; out vec3 v_col; out vec4 v_mat;
 void main(){
   vec3 p = a_pos; vec3 n = a_nrm; float fl = a_mat.z;
-  if (fl > 0.0) { float w = sin(u_time * 3.1 + p.x * 0.6 + p.y * 0.4) * 0.22 + sin(u_time * 9.0 + p.x * 2.3) * 0.22 * step(0.9, fl); p += n * fl * (u_billow * 0.3 + w); }
+  if (fl > 0.0) { float w = sin(u_time * 2.6 + p.x * 0.45 + p.y * 0.35 + p.z * 0.3) * 0.16 + sin(u_time * 5.3 + p.y * 1.1 - p.z * 0.7) * 0.07 + sin(u_time * 11.0 + p.x * 1.9 + p.z * 1.3) * 0.05 * smoothstep(0.75, 1.1, fl); p += n * fl * (u_billow * 0.32 + w); }
   mat4 M = u_model;
 #ifdef INST
   float c = cos(a_ir), s = sin(a_ir), k = a_ip.w;
@@ -1625,9 +1655,9 @@ const VS_DEPTH = VS_MESH;
 
 const VS_OCEAN = `
 layout(location=0) in vec2 a_xz;
-uniform mat4 u_vp; uniform vec2 u_center; uniform vec4 u_wd[6]; uniform vec2 u_qa[6]; uniform float u_time; uniform float u_drop; uniform vec2 u_focus;
+uniform mat4 u_vp; uniform vec2 u_center; uniform vec4 u_wd[8]; uniform vec2 u_qa[8]; uniform float u_time; uniform float u_drop; uniform vec2 u_focus;
 uniform sampler2D u_depthTex; uniform float u_half;
-out vec3 v_wp; out vec3 v_n; out float v_h; out float v_shoal;
+out vec3 v_wp; out vec3 v_n; out float v_h; out float v_shoal; out vec2 v_p; out float v_j; out float v_att;
 void main(){
   vec2 p = a_xz + u_center;
   float far = length(p - u_focus);
@@ -1636,56 +1666,87 @@ void main(){
   float depth = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? 30.0 : textureLod(u_depthTex, uv, 0.0).r * 30.0;
   float shoal = 0.12 + 0.88 * smoothstep(0.0, 9.0, depth);
   atten *= shoal;
-  vec3 d = vec3(0.0); vec3 nr = vec3(0.0, 1.0, 0.0);
-  for (int i = 0; i < 6; i++) {
+  vec3 d = vec3(0.0); vec3 nr = vec3(0.0, 1.0, 0.0); float jxx = 1.0, jzz = 1.0, jxz = 0.0;
+  for (int i = 0; i < 8; i++) {
     vec4 w = u_wd[i]; float f = w.z * (dot(w.xy, p) - w.w * u_time); float A = u_qa[i].y * atten; float WA = u_qa[i].x * atten;
     float c = cos(f), s = sin(f);
     d.x += w.x * A * c; d.z += w.y * A * c; d.y += A * s;
     nr.x -= w.x * WA * c; nr.z -= w.y * WA * c; nr.y -= WA * s;
+    jxx -= w.x * w.x * WA * s; jzz -= w.y * w.y * WA * s; jxz -= w.x * w.y * WA * s;   // surface compression → breaking crests
   }
   vec3 wp = vec3(p.x + d.x, d.y + u_drop, p.y + d.z);
-  v_wp = wp; v_n = nr; v_h = d.y; v_shoal = shoal;
+  v_wp = wp; v_n = nr; v_h = d.y; v_shoal = shoal; v_p = p; v_att = atten; v_j = jxx * jzz - jxz * jxz;
   gl_Position = u_vp * vec4(wp, 1.0);
 }`;
 const FS_OCEAN = GLSL_COMMON + `
-uniform sampler2D u_depthTex; uniform float u_specK; uniform vec3 u_wDeep; uniform vec3 u_wMid; uniform vec3 u_wShal; uniform vec3 u_sss; uniform float u_amp; uniform vec2 u_swell;
-in vec3 v_wp; in vec3 v_n; in float v_h; in float v_shoal; out vec4 o;
-float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hsh(i), hsh(i + vec2(1, 0)), f.x), mix(hsh(i + vec2(0, 1)), hsh(i + vec2(1, 1)), f.x), f.y); }
+uniform sampler2D u_depthTex; uniform sampler2D u_ripple; uniform float u_specK; uniform vec3 u_wDeep; uniform vec3 u_wMid; uniform vec3 u_wShal; uniform vec3 u_sss; uniform float u_amp; uniform vec2 u_swell;
+uniform vec4 u_wd[8]; uniform vec2 u_qa[8]; uniform float u_hq;
+in vec3 v_wp; in vec3 v_n; in float v_h; in float v_shoal; in vec2 v_p; in float v_j; in float v_att; out vec4 o;
+vec2 rip(vec2 uv){ return texture(u_ripple, uv).rg * 2.0 - 1.0; }
+// sunlight focused by the moving surface onto a shallow sandy bottom
+float caustic(vec2 p, float t){
+  vec2 q = p * 0.16; float c = 0.0;
+  for (int i = 0; i < 3; i++) { q += vec2(sin(q.y * 1.7 + t * 0.55 + float(i)), cos(q.x * 1.5 - t * 0.47 + float(i) * 1.3)) * 0.55; c += abs(sin(q.x * 1.3 + q.y)); }
+  return pow(clamp(1.0 - c * 0.31, 0.0, 1.0), 4.0) * 2.6;
+}
 void main(){
-  vec3 n = normalize(v_n + vec3(0.0, 1e-4, 0.0));
-  vec2 q = v_wp.xz; float t = u_time;
-  float dc = length(u_camPos - v_wp);
-  float det = 1.0 - smoothstep(90.0, 520.0, dc);
-  // two-scale ripples
-  vec2 r = vec2(sin(q.x * 0.41 + t * 1.6) + sin(q.y * 0.37 - t * 1.3) * 0.7 + sin((q.x + q.y) * 0.73 + t * 2.4) * 0.5 + sin(q.x * 2.1 - q.y * 1.3 + t * 3.6) * 0.35,
-                cos(q.y * 0.43 + t * 1.5) + cos(q.x * 0.39 - t * 1.7) * 0.7 + cos((q.x - q.y) * 0.81 - t * 2.2) * 0.5 + cos(q.y * 2.3 + q.x * 1.1 - t * 3.1) * 0.35);
-  n = normalize(n + vec3(r.x, 0.0, r.y) * 0.07 * det);
+  float t = u_time; vec2 q = v_wp.xz; float dc = length(u_camPos - v_wp);
+  vec2 sw = u_swell, sp = vec2(-sw.y, sw.x);
+  // --- normal: swell evaluated per pixel (crisp at any mesh density) + two short chop waves + ripple maps ---
+  vec3 n = v_n;
+  if (u_hq > 0.5) {
+    n = vec3(0.0, 1.0, 0.0); int nw = u_hq > 1.5 ? 8 : 5;
+    for (int i = 0; i < 8; i++) { if (i >= nw) break; vec4 w = u_wd[i]; float f = w.z * (dot(w.xy, v_p) - w.w * t); float WA = u_qa[i].x * v_att; n.x -= w.x * WA * cos(f); n.z -= w.y * WA * cos(f); n.y -= WA * sin(f); }
+    float near = (1.0 - smoothstep(80.0, 420.0, dc)) * v_att * step(1.5, u_hq);
+    for (int k = 0; k < 2; k++) { float a = 0.6 + (k == 0 ? 0.55 : -0.6), L = k == 0 ? 11.0 : 7.3, kk = 6.2832 / L, cc = sqrt(9.8 / kk); vec2 D = vec2(cos(a), sin(a)); float f = kk * (dot(D, v_p) - cc * t); float WA = 0.07 * u_amp * near; n.x -= D.x * WA * cos(f); n.z -= D.y * WA * cos(f); }
+  }
+  vec3 nSw = normalize(n);   // swell-only normal: drives the big light/dark wave faces
+  float det = 1.0 - smoothstep(60.0, 700.0, dc);
+  vec2 r1 = rip(q / 27.0 + sw * t * 0.045), r2 = rip(vec2(dot(q, sp), dot(q, sw)) / 66.0 - sp * t * 0.018);
+  vec2 rr = r1 * 0.55 + r2 * 0.5;
+  if (u_hq > 1.5) rr += rip(q / 8.5 + (sw * 0.7 + sp * 0.3) * t * 0.085) * 0.4 * (1.0 - smoothstep(25.0, 200.0, dc));
+  n = normalize(normalize(n) + vec3(rr.x, 0.0, rr.y) * (0.28 + 0.22 * u_amp) * mix(0.35, 1.0, det) * (0.4 + 0.6 * v_shoal));
   vec3 V = normalize(u_camPos - v_wp);
+  float ndv = max(dot(n, V), 0.0);
+  float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+  vec3 R = reflect(-V, n); R.y = abs(R.y) + 0.02;
+  vec3 refl = skyColor(normalize(R));
+  // --- body colour: scattering by depth, seabed through shallow water (Beer–Lambert) with caustics ---
   vec2 uv = (v_wp.xz + u_half) / (2.0 * u_half);
   float depth = texture(u_depthTex, uv).r * 30.0;
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) depth = 30.0;
-  vec3 base = mix(u_wShal, u_wMid, smoothstep(0.4, 6.0, depth)); base = mix(base, u_wDeep, smoothstep(6.0, 22.0, depth));
-  float crest = clamp(v_h / max(u_amp * 3.2, 0.25) * 0.5 + 0.5, 0.0, 1.0);
-  base *= mix(0.72, 1.18, crest);
-  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
-  vec3 R = reflect(-V, n); R.y = abs(R.y);
-  vec3 refl = skyColor(R);
   float sh = shadowAt(v_wp);
   float ndl = max(dot(n, u_sunDir), 0.0);
-  vec3 water = base * (0.45 + 0.75 * ndl * mix(0.55, 1.0, sh));
-  float sss = (0.3 + 0.7 * pow(clamp(dot(V, -u_sunDir) * 0.5 + 0.55, 0.0, 1.0), 3.0)) * smoothstep(0.5, 1.0, crest);
-  water += u_sss * sss * 0.6 * mix(0.6, 1.0, sh);
-  vec3 H = normalize(u_sunDir + V);
-  float spec = (pow(max(dot(n, H), 0.0), 700.0) * 9.0 + pow(max(dot(n, H), 0.0), 70.0) * 0.25) * sh * u_specK;
-  vec3 c = mix(water, refl, fres * 0.75) + u_sunCol * spec;
-  // foam: whitecaps on crests (streaked along swell), shore foam
-  vec2 sw = u_swell; vec2 qs = vec2(dot(q, sw), dot(q, vec2(-sw.y, sw.x)));
-  float fn = vn(qs * vec2(0.09, 0.42) + vec2(-t * 0.35, t * 0.05)) * 0.55 + vn(q * 0.6 + t * 0.4) * 0.3 + vn(q * 1.9 - t * 0.7) * 0.15;
-  float cap = smoothstep(0.72, 0.98, crest) * smoothstep(0.42, 0.8, fn) * (0.45 + 0.55 * u_amp);
-  float shore = smoothstep(1.8, 0.15, depth) * smoothstep(0.25, 0.75, fn + 0.28 * sin(depth * 4.5 - t * 2.4));
-  float foam = clamp(cap + shore, 0.0, 1.0);
-  c = mix(c, vec3(0.93, 0.97, 0.98) * (0.55 + 0.45 * ndl), foam * 0.85);
+  vec3 body = mix(u_wShal, u_wMid, smoothstep(0.8, 7.0, depth)); body = mix(body, u_wDeep, smoothstep(7.0, 24.0, depth));
+  // wave faces: slopes turned toward the sun/viewer catch light, back slopes and troughs fall into shade
+  float crest = clamp(v_h / max(u_amp * 3.0, 0.3) * 0.5 + 0.5, 0.0, 1.0);
+  vec2 lit2 = normalize(u_sunDir.xz + V.xz * 0.6 + vec2(1e-4));
+  float face = clamp(1.0 + dot(nSw.xz, -lit2) * 2.2, 0.55, 1.45);
+  vec3 water = body * (0.32 + 0.68 * (0.35 + 0.65 * ndl) * mix(0.55, 1.0, sh)) * face * mix(0.74, 1.14, crest);
+  vec3 trans = exp(-max(depth - 0.2, 0.0) * vec3(0.75, 0.3, 0.21) * (1.0 + 0.7 * (1.0 - ndv)));
+  float cau = u_hq > 0.5 ? caustic(q + n.xz * 3.0, t) * exp(-depth * 0.28) : 0.3;
+  vec3 bed = vec3(0.84, 0.76, 0.56) * (0.45 + (0.55 + cau) * max(u_sunDir.y, 0.1) * mix(0.35, 1.0, sh));
+  water = mix(water, bed, trans * 0.9);
+  // --- light through the thin top of a wave (backlit crests glow) ---
+  vec3 Lh = normalize(vec3(u_sunDir.x, 0.0, u_sunDir.z) + vec3(1e-4));
+  float back = pow(clamp(dot(V, -Lh) * 0.5 + 0.5, 0.0, 1.0), 4.0);
+  water += u_sss * (0.18 + back * 1.2) * smoothstep(0.45, 1.0, crest) * (1.0 - fres) * mix(0.5, 1.0, sh) * 0.6;
+  // --- sun glitter (GGX; rougher with distance so it doesn't shimmer) ---
+  vec3 H = normalize(u_sunDir + V); float nh = max(dot(n, H), 0.0);
+  float rough = mix(0.045, 0.2, smoothstep(30.0, 700.0, dc)); float a2 = rough * rough; float dd = nh * nh * (a2 - 1.0) + 1.0;
+  float Dg = a2 / (3.14159 * dd * dd); float Fs = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
+  float spec = min(Dg * Fs * 0.3 * smoothstep(0.0, 0.08, u_sunDir.y + ndl * 0.1), 40.0) * sh * u_specK;
+  vec3 c = mix(water, refl, fres) + u_sunCol * spec;
+  // --- foam: breaking crests (where the surface is compressed), shore surf rolling in ---
+  float fn = texture(u_ripple, q / 21.0 + sw * t * 0.03).b * 0.6 + texture(u_ripple, q / 7.5 - sp * t * 0.05).b * 0.4;
+  float jf = smoothstep(0.74 - 0.12 * u_amp, 0.28, v_j);
+  float cap = jf * smoothstep(0.32, 0.72, fn + jf * 0.4);
+  float streak = smoothstep(0.62, 0.9, texture(u_ripple, vec2(dot(q, sw) / 90.0 - t * 0.02, dot(q, sp) / 14.0)).b) * smoothstep(0.55, 0.95, crest) * smoothstep(0.7, 1.1, u_amp) * 0.5;
+  float roll = sin(depth * 3.4 - t * 2.0 + fn * 2.6) * 0.5 + 0.5;
+  float shore = smoothstep(2.6, 0.25, depth) * smoothstep(0.42, 0.88, roll * 0.65 + fn * 0.6) + smoothstep(0.55, 0.08, depth) * 0.85 * smoothstep(0.2, 0.6, fn);
+  float foam = clamp(cap + streak + shore, 0.0, 1.0);
+  vec3 foamCol = vec3(0.93, 0.97, 1.0) * (0.42 + 0.58 * max(dot(normalize(v_n + vec3(0.0, 1.5, 0.0)), u_sunDir), 0.0) * mix(0.55, 1.0, sh)) + u_skyZen * 0.08;
+  c = mix(c, foamCol, foam * 0.92);
   c = applyFow(c, fowAt(v_wp), v_wp);
   c = applyFog(c, v_wp);
   o = vec4(c, 1.0);
@@ -1744,6 +1805,7 @@ void main(){
   else if (s == 4) a = pow(max(1.0 - abs(v_c.x), 0.0), 2.0);
   else if (s == 5) a = smoothstep(1.0, 0.97, r) * (0.22 + 0.78 * smoothstep(0.86, 0.98, r));
   else if (s == 8) { float fw = fwidth(r) * 1.5 + 0.004; a = smoothstep(fw * 2.0, 0.0, abs(r - 0.96)); }
+  else if (s == 9) { float nz = vn(v_c * 2.6 + v_seed * 31.0) * 0.55 + vn(v_c * 6.5 + v_seed * 13.0) * 0.3 + vn(v_c * 14.0 + v_seed * 7.0) * 0.15; a = smoothstep(1.0, 0.2, r) * (0.25 + 0.75 * smoothstep(0.42, 0.72, nz)); }
   else if (s == 6) { float ang = atan(v_c.y, v_c.x); a = smoothstep(1.0, 0.9, r) * smoothstep(0.0, 0.1, r) * (0.5 + 0.5 * step(0.0, sin(ang * 8.0))); }
   else a = step(r, 1.0);
   if (r > 1.0 && s != 4) discard;
@@ -1867,8 +1929,11 @@ const FX = {
   fire(x, y, z, s = 1) { this.spawn({ x: x + rnd(-1, 1) * s, y, z: z + rnd(-1, 1) * s, vx: rnd(-0.5, 0.5), vy: rnd(3, 6), vz: rnd(-0.5, 0.5), s0: 1.6 * s, s1: 0.3, life: rnd(0.4, 0.8), c0: [5, 1.8, 0.4, 1], c1: [2, 0.3, 0.05, 0], shape: 2, add: 1 }); if (Math.random() < 0.4) this.spawn({ x, y: y + 2, z, vx: rnd(-1, 1), vy: rnd(3, 5), vz: rnd(-1, 1), s0: 2 * s, s1: 6 * s, life: 1.8, drag: 0.5, c0: [0.15, 0.13, 0.12, 0.5], c1: [0.3, 0.3, 0.3, 0], shape: 3 }); },
   smokeStack(x, y, z) { this.spawn({ x, y, z, vx: rnd(-0.5, 0.5), vy: rnd(3, 5), vz: rnd(-0.5, 0.5), s0: 1.2, s1: 5, life: 2.2, drag: 0.4, c0: [0.22, 0.2, 0.2, 0.55], c1: [0.45, 0.45, 0.45, 0], shape: 3 }); },
   wake(x, z, yaw, speed, width) {
-    const y = Ocean.height(x, z); const sx = Math.sin(yaw), sz = -Math.cos(yaw);
-    for (const s of [1, -1]) this.spawn({ x: x + sx * s * width * 0.4, y, z: z + sz * s * width * 0.4, vx: sx * s * 2.5, vz: sz * s * 2.5, s0: width * 0.35, s1: width * 1.1, life: 2.4 + speed * 0.04, mode: 1, shape: 0, water: 1, drag: 0.6, c0: [0.95, 0.98, 1, 0.42], c1: [0.9, 0.95, 1, 0] });
+    const y = Ocean.height(x, z), c = Math.cos(yaw), s = Math.sin(yaw), px = -s, pz = c;
+    // Kelvin wake: two foam arms peeling off the stern at ~20°
+    for (const sd of [1, -1]) this.spawn({ x: x + px * sd * width * 0.42, y, z: z + pz * sd * width * 0.42, vx: (px * sd * 0.34 - c * 0.08) * speed, vz: (pz * sd * 0.34 - s * 0.08) * speed, drag: 0.55, s0: width * 0.26, s1: width * 0.85, life: 2.8 + speed * 0.05, mode: 1, shape: 9, water: 1, rotv: rnd(-0.3, 0.3), c0: [0.95, 0.98, 1, 0.42], c1: [0.9, 0.96, 1, 0] });
+    // churned water straight behind the hull
+    this.spawn({ x: x + rnd(-0.8, 0.8), y, z: z + rnd(-0.8, 0.8), vx: -c * speed * 0.04, vz: -s * speed * 0.04, s0: width * 0.5, s1: width * 1.35, life: 3.4, mode: 1, shape: 9, water: 1, drag: 0.8, rotv: rnd(-0.2, 0.2), c0: [0.86, 0.94, 0.98, 0.3], c1: [0.8, 0.9, 0.95, 0] });
   },
   bowSpray(x, z, yaw, speed) { const y = Ocean.height(x, z) + 0.6; for (const s of [1, -1]) { const a = yaw + s * 1.2; this.spawn({ x, y, z, vx: Math.cos(a) * speed * 0.25 + rnd(-1, 1), vy: rnd(2, 4), vz: Math.sin(a) * speed * 0.25 + rnd(-1, 1), s0: 0.9, s1: 0.3, life: 0.6, grav: 14, c0: [0.9, 0.97, 1, 0.75], c1: [0.9, 0.97, 1, 0] }); } },
   lightning(x0, y0, z0, x1, y1, z1, col = [1.6, 1.4, 4], w = 1) {
@@ -1960,6 +2025,7 @@ const R = {
     // fog of war + depth tex placeholders
     this.fowTex = GLX.tex(World.VN, World.VN, gl.R8, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(World.VN * World.VN).fill(255));
     this.depthTex = GLX.tex(4, 4, gl.R8, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(16).fill(255));
+    this.rippleTex = this.buildRippleTex();
     // models
     const M = this.models;
     for (const k in SHIP_MODELS) M[k] = buildShip(SHIP_MODELS[k]).build();
@@ -1982,6 +2048,30 @@ const R = {
     const L = e.sun, l = Math.hypot(...L); this.sunDir = [L[0] / l, L[1] / l, L[2] / l];
     this.u = { zen: C(e.zen), hor: C(e.hor), deep: C(e.deep), mid: C(e.mid), shal: C(e.shal), sss: C(e.sss) };
     Ocean.amp = e.amp; Ocean.update();
+  },
+  // tileable capillary-ripple normal map (RG = slope) + foam noise (B), generated once
+  buildRippleTex() {
+    const S = 256, d = new Uint8Array(S * S * 4), rng = RNG(91);
+    const waves = [];
+    for (let k = 0; k < 46; k++) {
+      const a = Ocean.wind + (rng() - 0.5) * (k < 20 ? 1.6 : 3.4), m = 2 + Math.floor(Math.pow(rng(), 1.6) * 26);
+      const kx = Math.round(Math.cos(a) * m), kz = Math.round(Math.sin(a) * m); if (!kx && !kz) continue;
+      const kl = Math.hypot(kx, kz); waves.push([kx, kz, 0.9 / Math.pow(kl, 1.15), rng() * TAU]);
+    }
+    const P = 16, lat = []; for (let o = 0; o < 4; o++) { const n = P << o, g = new Float32Array(n * n); for (let k = 0; k < n * n; k++) g[k] = rng(); lat.push(g); }
+    const vnoise = (u, v, o) => { const n = P << o, g = lat[o], x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), I = (a, b) => g[((b % n + n) % n) * n + ((a % n + n) % n)]; return lerp(lerp(I(i, j), I(i + 1, j), sx), lerp(I(i, j + 1), I(i + 1, j + 1), sx), sy); };
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const u = i / S, v = j / S; let gx = 0, gz = 0;
+      for (const [kx, kz, am, ph] of waves) { const c = Math.cos(TAU * (kx * u + kz * v) + ph) * am * TAU; gx += kx * c; gz += kz * c; }
+      const f = vnoise(u, v, 0) * 0.45 + vnoise(u, v, 1) * 0.3 + vnoise(u, v, 2) * 0.17 + vnoise(u, v, 3) * 0.08;
+      const k = (j * S + i) * 4; d[k] = clamp(128 + gx * 0.9, 0, 255); d[k + 1] = clamp(128 + gz * 0.9, 0, 255); d[k + 2] = clamp(f * 255, 0, 255); d[k + 3] = 255;
+    }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    const af = gl.getExtension('EXT_texture_filter_anisotropic'); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    return t;
   },
   buildOceanGrid() {
     // two snapped square grids: fine inner (no swimming) + coarse outer skirt to the horizon
@@ -2149,6 +2239,7 @@ const R = {
     gl.uniform2f(P.u.u_swell, Math.cos(Ocean.dirs[0]), Math.sin(Ocean.dirs[0])); gl.uniform2f(P.u.u_focus, Cam.x, Cam.z);
     gl.uniform3fv(P.u.u_wDeep, this.u.deep); gl.uniform3fv(P.u.u_wMid, this.u.mid); gl.uniform3fv(P.u.u_wShal, this.u.shal); gl.uniform3fv(P.u.u_sss, this.u.sss);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.depthTex); gl.uniform1i(P.u.u_depthTex, 3);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.rippleTex); gl.uniform1i(P.u.u_ripple, 4); gl.uniform1f(P.u.u_hq, this.quality === 'low' ? 0 : this.quality === 'high' ? 2 : 1);
     for (const [g, drop] of [[this.oceanIn, 0], [this.oceanOut, -0.35]]) {
       const st = g.step; gl.uniform2f(P.u.u_center, Math.round(Cam.x / st) * st, Math.round(Cam.z / st) * st); gl.uniform1f(P.u.u_drop, drop);
       gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0);
@@ -2520,14 +2611,24 @@ const G = {
     if (u.markedBy === team && u.has('marked')) return true;
     if (this.agentVision[team] > this.time && u.team !== 2) return true;
     if (u.kind === 'ward') { if (u.revealed) return true; let near = false; this.query(u.x, u.z, 50, o => { if (o.team === team && o.kind !== 'ward') near = true; }); return near; }
-    const exposed = u.exposedT > this.time;
+    const inM = World.inMist(u.x, u.z);
+    const exposed = u.exposedT > this.time && !inM;   // fog swallows muzzle flashes: firing from inside 해무 doesn't give you away
     if (u.stealth && !u.revealed && !(exposed && !u.has('stealth'))) return false;
+    if (inM && !u.revealed) return this.seesIntoMist(team, u);
     if (!exposed && !this.vis[team][World.vIdx(u.x, u.z)]) return false;
-    if (!exposed && !u.revealed && World.inMist(u.x, u.z)) {
-      let seen = false; this.query(u.x, u.z, 120, o => { if (o.team === team && o.kind !== 'ward' && (dist(o.x, o.z, u.x, u.z) < 45 + o.rad || World.inMist(o.x, o.z))) seen = true; });
-      if (!seen) return false;
-    }
     return true;
+  },
+  // who can see a ship hidden in 해무: close ships (45 m), ships also in fog (120 m), scouting buoys (110 m), towers within their own reach
+  seesIntoMist(team, u) {
+    let seen = false;
+    this.query(u.x, u.z, 210, o => {
+      if (seen || o.team !== team || !o.alive) return;
+      const d = dist(o.x, o.z, u.x, u.z);
+      if (o.kind === 'ward') { if (d < 110) seen = true; return; }
+      if (o.isStruct()) { if (o.weapons[0] && d < o.weapons[0].def.range + o.rad * 0.5 + u.rad) seen = true; return; }
+      if (d < 45 + o.rad || (d < 120 && World.inMist(o.x, o.z))) seen = true;
+    });
+    return seen;
   },
   computeVision() {
     const V = World.VN, cs = World.half * 2 / V, vb = World.vblock, mist = World.mist, dyn = this.dynBlock;
@@ -2822,7 +2923,7 @@ const G = {
         const t = pr.tgt; if (t.alive) { pr.tx = t.x; pr.tz = t.z; }
         const tx = pr.tx, tz = pr.tz; const d = dist(pr.x, pr.z, tx, tz), step = pr.spd * dt;
         if (d <= step + 1) {
-          if (t.alive) { this.hit(pr, t); emit('impact', { x: tx, z: tz, kind: pr.kind, fam: pr.fam, t, dmg: pr.dmg, silent: pr.silent }); }
+          if (t.alive) { this.hit(pr, t); emit('impact', { x: tx, z: tz, kind: pr.kind, fam: pr.fam, t, dmg: pr.dmg, silent: pr.silent, src: pr.src }); }
           else emit('miss', { x: tx, z: tz });
           continue;
         }
@@ -2837,7 +2938,7 @@ const G = {
           if (pr.tgtType === 'ship' && o.isStruct()) return;
           pr.hit.add(o);
           if (pr.onHit) { pr.onHit(o); stop = true; return; }
-          this.hit(pr, o); emit('impact', { x: o.x, z: o.z, kind: 'bolt', fam: pr.fam, t: o, silent: pr.silent });
+          this.hit(pr, o); emit('impact', { x: o.x, z: o.z, kind: 'bolt', fam: pr.fam, t: o, silent: pr.silent, src: pr.src });
         });
         if (!stop && pr.left > 0 && (pr.snipe || !World.blocked(pr.x, pr.z))) keep.push(pr); else if (!stop) emit('miss', { x: pr.x, z: pr.z, small: true });
       } else if (pr.kind === 'shell') {
@@ -3287,13 +3388,20 @@ const AI = {
       if (o.team === u.team) { if (o.kind === 'hero' && o !== u) allies.push(o); return; }
       if (o.team === 2 || !G.canSee(u.team, o)) return;
       if (o.kind === 'hero') enemies.push(o);
-      if (o.isStruct() && !o.protected && dist(u.x, u.z, o.x, o.z) < 200 + u.rad) enemyTower = o;
+      if (o.isStruct() && !o.protected && o.weapons[0] && dist(u.x, u.z, o.x, o.z) < o.weapons[0].def.range + o.rad * 0.5 + u.rad + 18) enemyTower = o;
     });
     const eh = enemies.length;
     if (hp < 0.55 && p.cons.kit > 0 && !u.has('heal')) G.useItem(p, 'kit');
     if (hp < 0.25 && p.cons.anti > 0 && eh && G.time - u.lastDmgT < 1) G.useItem(p, 'anti');
     // unseen damage (assassin weapons): back off toward allies
-    if (!eh && G.time - u.lastDmgT < 1 && hp < 0.6 && u.lastAttacker && !G.canSee(u.team, u.lastAttacker)) { A.retreating = true; }
+    // shot from the fog: light it up (guess from the cannonball's direction), else back off
+    const la = u.lastAttacker;
+    if (la && la.alive && G.time - u.lastDmgT < 1 && !G.canSee(u.team, la) && G.time - (A.flareT || -99) > 12) {
+      const gx = la.x + rnd(-25, 25), gz = la.z + rnd(-25, 25);
+      if (p.cons.flarei > 0 && dist(u.x, u.z, gx, gz) < 260) { G.useItem(p, 'flarei', gx, gz); A.flareT = G.time; }
+      else if (p.cons.buoy > 0 && dist(u.x, u.z, gx, gz) < 200) { G.useItem(p, 'buoy', gx, gz); A.flareT = G.time; }
+    }
+    if (!eh && G.time - u.lastDmgT < 1 && hp < 0.6 && la && !G.canSee(u.team, la)) { A.retreating = true; }
     const threat = enemies.reduce((s, e) => s + e.hpPct * (e.player.level + 2), 0), power = hp * (p.level + 2) + allies.reduce((s, a) => s + a.hpPct * (a.player.level + 2), 0);
     const retreat = hp < 0.28 || (hp < 0.48 && threat > power * 1.1) || A.retreating && hp < 0.75;
     if (retreat) {
@@ -3317,11 +3425,23 @@ const AI = {
       const fight = (power >= threat * 0.85 || tgt.hpPct < 0.3) && (!tdEn || tgt.hpPct < 0.2 && hp > 0.6);
       if (!fight) tgt = null;
     }
-    if (enemyTower && !this.waveTanking(G, enemyTower, u.team) && !(tgt && tgt.hpPct < 0.15)) {
-      const a = angTo(enemyTower.x, enemyTower.z, u.x, u.z); this.goto(u, enemyTower.x + Math.cos(a) * 215, enemyTower.z + Math.sin(a) * 215); u.focus = null; return;
+    if (enemyTower) {
+      const t = enemyTower, reach = t.weapons[0].def.range + t.rad * 0.5 + u.rad, myReach = this.maxRange(u, 'struct') + t.rad + u.rad * 0.5;
+      // commit when the structure is nearly down, when it's the last fort with no defenders, or once late-game decay is on
+      const dive = hp > 0.5 && (t.hpPct < 0.3 || (eh === 0 && t.kind === 'fort') || (G.mode === 'arena' && G.time > TEMPO.fatigueAt && hp > 0.6));
+      if (!dive && !this.waveTanking(G, t, u.team) && !(tgt && tgt.hpPct < 0.15)) {
+        const a = angTo(t.x, t.z, u.x, u.z);
+        if (!eh && myReach > reach + 10) { const want = myReach - 8; this.goto(u, t.x + Math.cos(a) * want, t.z + Math.sin(a) * want, 10); u.focus = t; return; } // outranges it: shell from outside
+        this.goto(u, t.x + Math.cos(a) * (reach + 14), t.z + Math.sin(a) * (reach + 14)); u.focus = null; return;
+      }
     }
     this.skills(G, p, tgt, enemies, allies, false);
-    if (tgt) { u.focus = tgt; this.combatMove(G, u, tgt, R); return; }
+    if (tgt) {
+      u.focus = tgt;
+      // ambusher: already hidden in fog with the target in range → hold still and keep firing
+      if (World.inMist(u.x, u.z) && dist(u.x, u.z, tgt.x, tgt.z) < R * 0.95 && !G.canSee(tgt.team, u)) { u.path = null; return; }
+      this.combatMove(G, u, tgt, R); return;
+    }
     u.focus = null;
     // ---- vision play: buoys & lighthouses ----
     if (p.cons.buoy > 0 && G.time - (A.buoyT || -99) > 45 && Math.random() < 0.25) { const spot = this.wardSpot(G, p); if (spot && dist(u.x, u.z, spot[0], spot[1]) < 140) { G.useItem(p, 'buoy', spot[0], spot[1]); A.buoyT = G.time; } }
@@ -3341,11 +3461,21 @@ const AI = {
       const li = goal.k === 'push' && goal.s.lane >= 0 && G.time > 480 ? goal.s.lane : p.lane;
       const pos = this.lanePos(G, p.team, li);
       if (goal.k === 'push' && goal.s.lane < 0) { this.goto(u, goal.x, goal.z, this.maxRange(u, 'struct') * 0.8); return; }
-      if (pos) { this.goto(u, pos[0], pos[1], 24); if (this.sideShare(u) > 0.5) this.presentBroadside(G, u, R); return; }
+      if (pos) {
+        // half the fleet (and every assassin hull) lanes from an ambush cove when one covers the wave
+        const amb = (u.id % 2 === 0 || ['phantom', 'sniper', 'inter'].includes(p.ship)) && hp > 0.45 ? this.ambushSpot(G, pos, R) : null;
+        if (amb) { this.goto(u, amb[0], amb[1], 12); return; }
+        this.goto(u, pos[0], pos[1], 24); if (this.sideShare(u) > 0.5) this.presentBroadside(G, u, R); return;
+      }
       const camp = G.camps.filter(c => c.t === 'elemCamp' && c.units.some(x => x.alive) && dist(c.x, c.z, base.x, base.z) < 520).sort((a, b) => dist(u.x, u.z, a.x, a.z) - dist(u.x, u.z, b.x, b.z))[0];
       if (camp && p.level >= 3 && hp > 0.7 && dist(u.x, u.z, camp.x, camp.z) < 380) { const m = camp.units.find(x => x.alive); u.focus = m; if (!m.focus) m.focus = u; this.combatMove(G, u, m, R); return; }
       const tw = this.ownFrontTower(G, p.team, li); if (tw) this.goto(u, tw.x, tw.z, 50);
     }
+  },
+  ambushSpot(G, pos, R) {
+    let best = null, bd = 1e9;
+    for (const m of World.mists) { if (!m.ambush) continue; const d = dist(m.x, m.z, pos[0], pos[1]); if (d < R - 15 && d < bd) { bd = d; best = [m.x, m.z]; } }
+    return best;
   },
   wardSpot(G, p) {
     const u = p.unit; let best = null, bd = 1e9;
@@ -3423,6 +3553,7 @@ const AI = {
     if (!p.equip.deck) list.push({ k: 'equip', key: ['tender', 'battle', 'brawler'].includes(p.plan) ? 'repair' : ['sniper', 'inter'].includes(p.plan) ? 'crow' : 'helm' });
     if (!p.equip.captain) { const c = ['lena', 'haken', 'bosun', 'apprentice'].find(k => G.hired[k] === undefined); if (c) list.push({ k: 'equip', key: c }); }
     if ((p.cons.buoy || 0) < 1 && G.time > 120) list.push({ k: 'cons', key: 'buoy' });
+    if ((p.cons.flarei || 0) < 1 && G.time > 300 && p.gold > 900) list.push({ k: 'cons', key: 'flarei' });
     if (p.equip.sail === 'canvas') list.push({ k: 'equip', key: 'clock' });
     if (p.equip.hull === 'bronze') list.push({ k: 'equip', key: 'rbronze' });
     if (p.equip.captain && 'BC'.includes(CAPTAINS[p.equip.captain].grade)) { const c = ['kaiden', 'isolde', 'eleonore', 'paracel'].find(k => G.hired[k] === undefined); if (c) list.push({ k: 'equip', key: c }); }
@@ -3727,10 +3858,14 @@ const Snd = {
   setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
   setStorm(s) { if (this.rainG) this.rainG.gain.setTargetAtTime(s ? 0.18 : 0, this.ctx.currentTime, 0.5); },
   // spatial gain from world pos
-  spatial(x, z) {
+  // world sounds: only what is on screen and not hidden by the fog of war (force = always, e.g. hits on my own ship)
+  spatial(x, z, force) {
     if (x === undefined) return { g: 1, pan: 0 };
-    const d = dist(x, z, Cam.x, Cam.z); const g = clamp(1 - (d - 80) / 520, 0, 1) * clamp(320 / Math.max(Cam.dist, 120), 0.45, 1.2);
-    const pr = Cam.project(x, 2, z); const pan = pr ? clamp((pr[0] / Cam.w) * 2 - 1, -1, 1) * 0.7 : 0;
+    const pr = Cam.project(x, 2, z), m = 30;
+    const onScreen = pr && pr[0] > -m && pr[0] < Cam.w + m && pr[1] > -m && pr[1] < Cam.h + m;
+    if (!force && (!onScreen || !Main.visAt(x, z))) return { g: 0, pan: 0 };
+    const d = dist(x, z, Cam.x, Cam.z); const g = Math.max(force ? 0.75 : 0, clamp(1 - (d - 120) / 760, 0.35, 1) * clamp(320 / Math.max(Cam.dist, 120), 0.5, 1.2));
+    const pan = pr ? clamp((pr[0] / Cam.w) * 2 - 1, -1, 1) * 0.6 : 0;
     return { g, pan };
   },
   out(g, pan) {
@@ -3750,9 +3885,9 @@ const Snd = {
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
     o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + dur + 0.05);
   },
-  play(k, x, z, big = 1) {
+  play(k, x, z, big = 1, force = false) {
     if (!this.on || this.ctx.state !== 'running') return;
-    const { g, pan } = this.spatial(x, z); if (g <= 0.02) return;
+    const { g, pan } = this.spatial(x, z, force); if (g <= 0.02) return;
     if (!this.throttle(k + (x !== undefined ? Math.round(x / 60) + ',' + Math.round(z / 60) : ''), k === 'gat' ? 70 : 45)) return;
     const c = this.ctx, t = c.currentTime + 0.005, o = this.out(g, pan);
     switch (k) {
@@ -4028,8 +4163,8 @@ const UI = {
     $('#hpf').style.width = (u.hpPct * 100) + '%'; const sh = u.has('shield'); $('#hpt').textContent = `${Math.ceil(u.hp)} / ${Math.ceil(u.maxHp)}${sh ? ' +' + Math.ceil(sh.v) : ''}`;
     const xa = XP_TABLE[p.level] || 0, xb = XP_TABLE[p.level + 1] || xa + 1; $('#xpf').style.width = (p.level >= MAX_LEVEL ? 100 : clamp((p.xp - xa) / (xb - xa), 0, 1) * 100) + '%';
     const bn = { slow: ['둔화', '#2a5a8a'], burn: ['화상', '#8a3a1a'], poison: ['독', '#3a6a2a'], stun: ['기절', '#6a6a1a'], root: ['속박', '#6a5a1a'], haste: ['가속', '#2a6a5a'], anti: ['마법 면역', '#5a2a8a'], stealth: ['은신', '#2a4a4a'], smoke: ['연막 은폐', '#4a4a4a'], kraken: ['심해의 가호', '#6a2a5a'], turtle: ['거북 등껍질', '#4a6a2a'], siege: ['시즈 모드', '#7a5a1a'], recall: ['귀환 중', '#1a4a7a'], heal: ['수리', '#2a6a3a'], curse: ['저주', '#5a1a3a'], aura: ['제독의 오라', '#3a4a7a'], mistFirst: ['기습 준비', '#1a5a4a'], shield: ['보호막', '#3a5a8a'], marked: ['사냥 표식', '#8a2a2a'], signal: ['함대 신호', '#7a6a1a'], barrage: ['함포 탄막', '#7a3a1a'], sanct: ['성광 결계', '#6a6a3a'], channel: ['조준 중', '#4a3a7a'] };
-    const exposed = u.exposedT > G.time;
-    $('#buffs').innerHTML = (exposed ? '<span style="background:#7a3a1a">위치 노출</span>' : '') + u.buffs.filter(b => bn[b.k]).map(b => `<span style="background:${bn[b.k][1]}">${bn[b.k][0]}${b.t < 100 ? ' ' + Math.ceil(b.t) : ''}</span>`).join('') + (p.cargo ? '<span style="background:#6a5a1a">무역 화물</span>' : '');
+    const inFog = World.inMist(u.x, u.z), exposed = u.exposedT > G.time && !inFog;
+    $('#buffs').innerHTML = (inFog ? '<span style="background:#2a4a5a">해무 은폐 · 사격해도 안 들킴</span>' : '') + (exposed ? '<span style="background:#7a3a1a">위치 노출</span>' : '') + u.buffs.filter(b => bn[b.k]).map(b => `<span style="background:${bn[b.k][1]}">${bn[b.k][0]}${b.t < 100 ? ' ' + Math.ceil(b.t) : ''}</span>`).join('') + (p.cargo ? '<span style="background:#6a5a1a">무역 화물</span>' : '');
     for (let i = 0; i < 6; i++) {
       const el = $('#ws' + i), k = p.weapons[i];
       if (!k) { if (el.dataset.k !== '') { el.innerHTML = ''; el.dataset.k = ''; el.style.background = ''; el.removeAttribute('data-tip'); } continue; }
@@ -4223,6 +4358,7 @@ const UI = {
     const vis = Main.fowVis, img = this.mmFogImg.data; for (let i = 0; i < vis.length; i++) { img[i * 4] = 2; img[i * 4 + 1] = 6; img[i * 4 + 2] = 14; img[i * 4 + 3] = (1 - vis[i]) * 175; }
     this.mmFog.getContext('2d').putImageData(this.mmFogImg, 0, 0); c.drawImage(this.mmFog, 0, 0, W, H);
     const X = x => (x + World.half) / (World.half * 2) * W, Z = z => (z + World.half) / (World.half * 2) * H;
+    c.setLineDash([3, 3]); c.strokeStyle = 'rgba(190,230,255,.75)'; c.lineWidth = 1.2; for (const m of World.mists) if (m.ambush) { c.beginPath(); c.arc(X(m.x), Z(m.z), m.r / (World.half * 2) * W, 0, TAU); c.stroke(); } c.setLineDash([]);
     for (const l of G.lighthouses) { c.fillStyle = l.team < 0 ? '#e6d6a0' : TEAMS[l.team].css; c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(l.x), Z(l.z) - 6); c.lineTo(X(l.x) + 4, Z(l.z) + 4); c.lineTo(X(l.x) - 4, Z(l.z) + 4); c.closePath(); c.fill(); c.stroke(); }
     for (const u of G.units) {
       if (!u.alive && !u.isStruct()) continue;
@@ -4594,6 +4730,39 @@ const Main = {
   visAt(x, z) { if (this.state !== 'game') return true; return !!G.vis[G.me.team][World.vIdx(x, z)]; },
   seen(u) { return this.state !== 'game' || u.team === G.me.team || G.canSee(G.me.team, u); },
 
+  // ---------------- battle damage: player ships & structures only (minions stay clean) ----------------
+  // 75%: thin grey smoke · 50%: dark smoke + a deck fire · 25%: black smoke column, several fires, embers, small blasts
+  damageFX(u, v, dt, q, c, s, D) {
+    const hp = u.hpPct; if (hp >= 0.75) return;
+    const st = hp < 0.25 ? 3 : hp < 0.5 ? 2 : 1;
+    const ship = !u.isStruct();
+    if (!v.dmgPts) { const r = RNG(u.id * 7 + 3); v.dmgPts = [0, 1, 2].map(() => [r.range(-0.32, 0.32), r.range(-0.6, 0.6), r()]); }
+    const H = u.kind === 'fort' ? 44 : u.kind === 'yard' ? 18 : 26, rad = u.rad;
+    const at = i => { const p = v.dmgPts[i]; if (ship) { const lx = p[0] * D.L, lz = p[1] * D.B * 0.4; return [u.x + c * lx - s * lz, v.y + 3.2, u.z + s * lx + c * lz]; } const a = p[2] * TAU; return [u.x + Math.cos(a) * rad * 0.45, H * (0.55 + p[1] * 0.3), u.z + Math.sin(a) * rad * 0.45]; };
+    v.smT = (v.smT || 0) - dt;
+    if (v.smT <= 0) {
+      v.smT = (st === 3 ? 0.07 : st === 2 ? 0.13 : 0.24) / q;
+      const [x, y, z] = at(st === 3 ? (Math.random() * 3 | 0) : 0), big = ship ? 1 : 1.8;
+      const g = st === 1 ? [0.55, 0.55, 0.56] : st === 2 ? [0.28, 0.27, 0.27] : [0.12, 0.11, 0.11];
+      FX.spawn({ x: x + rnd(-1, 1), y: y + 1.5, z: z + rnd(-1, 1), vx: rnd(-0.6, 0.6) + 1.4, vy: rnd(5, 7.5) * (st === 3 ? 1.25 : 1), vz: rnd(-0.6, 0.6) + 0.7, s0: (1.8 + st * 0.8) * big, s1: (5 + st * 3) * big, life: (2.2 + st * 0.8) * (ship ? 1 : 1.3), drag: 0.25, c0: [...g, 0.5 + st * 0.12], c1: [g[0] * 1.5, g[1] * 1.5, g[2] * 1.5, 0], shape: 3 });
+    }
+    if (st >= 2) {
+      v.fiT = (v.fiT || 0) - dt;
+      if (v.fiT <= 0) {
+        v.fiT = (st === 3 ? 0.05 : 0.11) / q;
+        const n = st === 3 ? 3 : 1;
+        for (let i = 0; i < n; i++) if (i === 0 || Math.random() < 0.6) { const [x, y, z] = at(i); FX.fire(x + rnd(-0.8, 0.8), y, z + rnd(-0.8, 0.8), (ship ? 1.05 : 1.4) * (st === 3 ? 1.3 : 0.95)); }
+      }
+    }
+    if (st === 3) {
+      if (Math.random() < dt * 9 * q) { const [x, y, z] = at(Math.random() * 3 | 0); FX.spawn({ x, y: y + 1, z, vx: rnd(-2, 2), vy: rnd(6, 12), vz: rnd(-2, 2), s0: 0.35, s1: 0.1, life: rnd(0.8, 1.4), grav: 5, c0: [6, 2.4, 0.5, 1], c1: [3, 0.6, 0.1, 0], shape: 2, add: 1 }); }
+      v.boT = (v.boT || rnd(1.5, 3.5)) - dt;
+      if (v.boT <= 0) { v.boT = rnd(2.2, 4.5); const [x, y, z] = at(Math.random() * 3 | 0); FX.explosion(x, y + 0.5, z, ship ? 0.45 : 0.8, [5, 2, 0.5]); if (!ship && Math.random() < 0.6) for (let k = 0; k < 4; k++) FX.spawn({ x, y, z, vx: rnd(-5, 5), vy: rnd(3, 8), vz: rnd(-5, 5), s0: 0.9, s1: 0.6, life: 1.4, grav: 22, c0: [0.45, 0.42, 0.4, 1], c1: [0.4, 0.38, 0.36, 0.6] }); }
+    }
+  },
+  // hull/stone darkens with damage (scorch)
+  scorch(u) { const h = u.hpPct; if (h >= 0.5) return null; const k = Math.pow((0.5 - h) / 0.5, 1.2) * 0.45; return [1 - k, 1 - k * 1.05, 1 - k * 1.1]; },
+
   // ---------------- per-frame visuals ----------------
   visuals(dt) {
     const near = (x, z) => dist(x, z, Cam.x, Cam.z) < Cam.dist * 2.6 + 200;
@@ -4613,9 +4782,10 @@ const Main = {
         // wakes
         const sp = Math.hypot(u.vx, u.vz);
         v.wd = (v.wd || 0) + sp * dt;
-        if (sp > 3 && v.wd > 3.5 / q) { v.wd = 0; FX.wake(u.x - c * D.L * 0.45, u.z - s * D.L * 0.45, u.yaw, sp, D.B * 0.9); if (sp > 12 && Math.random() < 0.5 * q) FX.bowSpray(u.x + c * D.L * 0.45, u.z + s * D.L * 0.45, u.yaw, sp); }
+        if (sp > 3 && v.wd > 2.4 / q) { v.wd = 0; FX.wake(u.x - c * D.L * 0.45, u.z - s * D.L * 0.45, u.yaw, sp, D.B * 0.9); if (sp > 12 && Math.random() < 0.5 * q) FX.bowSpray(u.x + c * D.L * 0.45, u.z + s * D.L * 0.45, u.yaw, sp); }
         if (u.model === 'brawler' || u.model === 'alch') { v.st = (v.st || 0) + dt; if (v.st > 0.25 / q) { v.st = 0; FX.smokeStack(u.x - c * 4, v.y + 9, u.z - s * 4); } }
-        if (u.hpPct < 0.35 || u.has('burn')) { v.ft = (v.ft || 0) + dt; if (v.ft > 0.09 / q) { v.ft = 0; FX.fire(u.x + rnd(-D.L, D.L) * 0.3 * c, v.y + 3, u.z + rnd(-D.L, D.L) * 0.3 * s, u.has('burn') ? 1.1 : 0.7); } }
+        if (u.kind === 'hero') this.damageFX(u, v, dt, q, c, s, D);
+        if (u.has('burn')) { v.ft = (v.ft || 0) + dt; if (v.ft > 0.09 / q) { v.ft = 0; FX.fire(u.x + rnd(-D.L, D.L) * 0.3 * c, v.y + 3, u.z + rnd(-D.L, D.L) * 0.3 * s, 1.1); } }
         if (u.has('poison') && Math.random() < dt * 6) FX.poison(u.x, 3, u.z);
         if (u.has('slow') && Math.random() < dt * 5) FX.spawn({ x: u.x + rnd(-6, 6), y: 2, z: u.z + rnd(-6, 6), vy: 1, s0: 1, s1: 0.2, life: 0.8, c0: [1.2, 2.2, 3, 0.8], shape: 2, add: 1 });
         if (u.has('heal') && Math.random() < dt * 8) FX.heal(u.x, 4, u.z);
@@ -4627,7 +4797,7 @@ const Main = {
         v.slamT = Math.max(0, (v.slamT || 0) - dt);
         if (u.sub.startsWith('elem') && Math.random() < dt * 4 && near(u.x, u.z) && this.seen(u)) FX.spawn({ x: u.x + rnd(-4, 4), y: 2, z: u.z + rnd(-4, 4), vy: rnd(3, 7), s0: 1.2, s1: 0.2, life: 0.8, grav: 6, c0: [0.8, 2.2, 3, 0.9], shape: 2, add: 1 });
       } else if (u.isStruct()) {
-        if (u.hpPct < 0.5 && near(u.x, u.z) && Math.random() < dt * 4 * q) FX.fire(u.x + rnd(-8, 8), 14 + rnd(0, 8), u.z + rnd(-8, 8), 1.4);
+        if (near(u.x, u.z) && (this.state !== 'game' || this.visAt(u.x, u.z))) this.damageFX(u, v, dt, q);
       }
     }
     for (const u of G.structs) if (!u.alive && near(u.x, u.z) && Math.random() < dt * 1.5 * q) FX.smokeStack(u.x + rnd(-10, 10), 4, u.z + rnd(-10, 10));
@@ -4661,6 +4831,8 @@ const Main = {
       FX.ring(u.x, u.z, u.rad * 1.5, [2.2, 1.8, 0.5, 0.65]);
       FX.ring(u.x, u.z, R0, [1, 1, 1, 0.12]);
       if (Math.abs(R1 - R0) > 8) FX.ring(u.x, u.z, R1, [2, 1.2, 0.4, 0.1]);
+      // enemy tower reach: faint when approaching, bright when inside
+      for (const t of G.structs) { if (!t.alive || t.team === u.team || !t.weapons[0]) continue; const reach = t.weapons[0].def.range + t.rad * 0.5 + u.rad, d = dist(u.x, u.z, t.x, t.z); if (d > reach + 70) continue; FX.ring(t.x, t.z, reach, d < reach ? [3.2, 0.5, 0.3, 0.55] : [2.4, 0.6, 0.4, 0.22], 8); }
       if (u.focus && u.focus.alive) FX.ring(u.focus.x, u.focus.z, u.focus.rad * 1.4, [3, 0.5, 0.4, 0.8]);
       if (u.path && u.path.length) { const t = u.path[u.path.length - 1]; FX.ring(t[0], t[1], 4, [0.5, 2, 1, 0.6], 2); }
     }
@@ -4679,7 +4851,7 @@ const Main = {
       this.ltT = (this.ltT || 6) - dt; if (this.ltT <= 0) { this.ltT = rnd(6, 16); R.lightning = 1; setTimeout(() => Snd.play('thunder'), rnd(200, 1200)); }
     }
     this.mistT = (this.mistT || 0) - dt;
-    if (this.mistT <= 0) { this.mistT = 0.35 / near; for (const m of World.mists) if (dist(m.x, m.z, Cam.x, Cam.z) < 700) FX.mist(m.x, m.z, m.r, 0.24); }
+    if (this.mistT <= 0) { this.mistT = 0.35 / near; for (const m of World.mists) if (dist(m.x, m.z, Cam.x, Cam.z) < 700) { FX.mist(m.x, m.z, m.r, m.ambush ? 0.34 : 0.24); if (m.ambush) FX.mist(m.x, m.z, m.r * 0.7, 0.3); } }
   },
 
   // ---------------- scene list ----------------
@@ -4693,7 +4865,7 @@ const Main = {
       const M = R.models;
       if (u.isStruct()) {
         const mesh = M[u.model]; if (!mesh) continue;
-        if (u.alive) op.push({ mesh, m: M4.trs(u.x, 0, u.z, u.yaw, 0, 0, 1), team: tc(u.team), flash: u.vis.flash * 0.3, tint: u.protected ? [0.85, 0.9, 1.05] : null });
+        if (u.alive) op.push({ mesh, m: M4.trs(u.x, 0, u.z, u.yaw, 0, 0, 1), team: tc(u.team), flash: u.vis.flash * 0.3, tint: u.protected ? [0.85, 0.9, 1.05] : this.scorch(u) });
         else op.push({ mesh, m: M4.trs(u.x, -9, u.z, u.yaw, 0.05, 0.08, 1), team: [0.2, 0.2, 0.2], tint: [0.35, 0.32, 0.3], noShadow: false });
         continue;
       }
@@ -4708,6 +4880,7 @@ const Main = {
       if ((u.kind === 'minion' && u.sub && u.sub.startsWith('elem'))) { op.push({ mesh: M[u.model], m: M4.trs(u.x, Ocean.height(u.x, u.z) + Math.sin(R.t * 2 + u.id), u.z, u.yaw, 0, 0, 1), team: tc(u.team), flash: v.flash * 0.5 }); continue; }
       const mesh = M[u.model]; if (!mesh) continue;
       const d = { mesh, m: M4.trs(u.x, v.y, u.z, u.yaw, v.pitch, v.roll + (v.rr || 0), 1), team: tc(u.team), flash: v.flash * 0.35, billow: clamp(Math.hypot(u.vx, u.vz) / 15, 0.2, 1.5), sail: me && u === me.unit ? sailT : null };
+      if (u.kind === 'hero') d.tint = this.scorch(u);
       if (u.stealth) { d.alpha = 0.38; d.tint = [0.7, 1, 0.95]; tr.push(d); } else op.push(d);
     }
     // wrecks
@@ -4750,15 +4923,17 @@ const Main = {
         if (!vis(d.x, d.z)) return;
         const def = d.def, col = FAM_COL[def.fam] || FAM_COL.cannon, big = d.big || (d.u.kind === 'tower' || d.u.isStruct && d.u.isStruct() ? 1.6 : d.u.kind === 'hero' ? 1 : 0.7);
         if (def.proj === 'ball' || def.proj === 'shell' || def.proj === 'bullet') FX.muzzle(d.x, d.y, d.z, d.dx, d.dz, def.proj === 'bullet' ? 0.4 : big, def.fam === 'frost' ? [1.5, 2.5, 4] : def.fam === 'fire' ? [6, 2, 0.4] : null);
-        Snd.play(def.proj === 'bullet' ? 'gat' : def.proj === 'bolt' ? 'bolt' : def.proj === 'shell' ? 'mortar' : def.proj === 'ball' ? 'cannon' : 'x', d.x, d.z, big);
+        if (d.u.kind !== 'minion') Snd.play(def.proj === 'bullet' ? 'gat' : def.proj === 'bolt' ? 'bolt' : def.proj === 'shell' ? 'mortar' : def.proj === 'ball' ? 'cannon' : 'x', d.x, d.z, big);
         if (me && d.u === me.unit && def.arc === 'side' && Math.random() < 0.04) Snd.say(Math.random() < 0.5 ? '우현 포격 준비!' : '좌현, 발사!');
         break;
       }
       case 'impact': {
+        // a shot landing on my own ship is always heard — even from an attacker hidden in the fog
+        if (game && me && d.t === me.unit) { if (Snd.throttle('mehit', 110)) Snd.play('hit', d.x, d.z, 1.2, true); }
         if (!vis(d.x, d.z)) return; const y = 3;
         if (d.fam === 'frost') FX.frostBurst(d.x, y, d.z); else if (d.fam === 'pierce') { FX.poison(d.x, y, d.z); FX.spawn({ x: d.x, y, z: d.z, s0: 2, s1: 4, life: 0.2, c0: [1.5, 3, 0.6, 1], shape: 2, add: 1 }); }
         else FX.explosion(d.x, y + 1, d.z, d.kind === 'bullet' ? 0.3 : d.t && d.t.isStruct() ? 0.9 : 0.6, FAM_COL[d.fam]);
-        if (d.t && (d.t.kind === 'hero' || d.t.isStruct())) Snd.play('hit', d.x, d.z);
+        if (d.t && (d.t.kind === 'hero' || d.t.isStruct()) && !(me && d.t === me.unit) && !(d.src && d.src.kind === 'minion')) Snd.play('hit', d.x, d.z);
         break;
       }
       case 'miss': if (vis(d.x, d.z)) { FX.splash(d.x, d.z, d.small ? 0.5 : 0.8); Snd.play('splash', d.x, d.z); } break;
@@ -4803,6 +4978,7 @@ const Main = {
       case 'gold': if (game && me && d.p === me && d.g >= 45) { UI.num(d.x, d.z, '+' + Math.round(d.g), '#ffd25a', 13, 20); Snd.ui('gold'); } break;
       case 'levelUp': if (game && me && d.p === me) { FX.levelUp(me.unit.x, me.unit.z); Snd.ui('level'); UI.feed(`<b class="gold-t">레벨 ${me.level} 달성!</b> 내구도·피해·회복력 증가`); } break;
       case 'dmg': {
+        if (game && me && d.t === me.unit && d.amt >= 25 && (d.type === 'true' || d.type === 'phys' || d.amt >= 60) && Snd.throttle('mehit', 110)) Snd.play('hit', d.t.x, d.t.z, 1.2, true);
         if (!game || !me || !Profile.d.settings.dmgNums) { if (game && me && d.t === me.unit) R.flash = [0.7, 0.08, 0.05, Math.min(0.5, R.flash[3] + d.amt / me.unit.maxHp * 3)]; break; }
         if (d.src === me.unit && d.amt >= 1) UI.num(d.t.x, d.t.z, Math.round(d.amt), d.type === 'true' ? '#ffb05a' : d.type === 'phys' ? '#ffd0a0' : '#ffffff', d.amt > 100 ? 17 : 13);
         else if (d.t === me.unit && d.amt >= 3) { UI.num(d.t.x, d.t.z, '-' + Math.round(d.amt), '#ff6a5a', 12, 10); R.flash = [0.7, 0.08, 0.05, Math.min(0.5, R.flash[3] + d.amt / me.unit.maxHp * 3)]; }
@@ -4886,7 +5062,7 @@ function alignY(px, py, pz, ux, uy, uz, s) {
 // test hooks (headless QA): fast-forward with the player's ship on autopilot
 window.__ff = sec => { const me = G.me; if (!me) return; const was = me.bot; me.bot = true; me.plan = me.plan || 'battle'; for (let i = 0; i < sec * 30 && !G.over; i++) G.update(1 / 30); me.bot = was; Cam.x = me.unit.x; Cam.z = me.unit.z; };
 window.__fps = () => Math.round(Main.fps || 0);
-window.__dbg = f => f(G, Main, Profile, UI);
+window.__dbg = f => f(G, Main, Profile, UI, Cam, R);
 window.__st = () => ({ t: G.time, over: G.over, state: Main.state, paused: Main.paused, endShown: Main.endShown, endT: Main.endT, lastT: Main.lastT });
 window.addEventListener('load', () => { try { Main.boot(); } catch (e) { console.error(e); const m = document.getElementById('bootmsg'); if (m) m.textContent = '시작 오류: ' + e.message; } });
 
