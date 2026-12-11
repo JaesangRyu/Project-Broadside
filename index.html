@@ -153,9 +153,9 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
     <div><span class="kbd">B</span>귀환 (4.5초) <span class="kbd">P</span>상점 <span class="kbd">Tab</span>전황판</div>
     <div><span class="kbd">Space</span>내 함선으로 카메라 <span class="kbd">C</span>시점 전환 <span class="kbd">Y</span>카메라 고정</div>
     <div><span class="kbd">방향키</span>·화면 가장자리: 카메라 이동 · <span class="kbd">휠</span>확대/축소</div>
-    <div><span class="kbd">터치</span>탭: 이동·공격 · 두 손가락: 확대/이동 · 스킬 버튼 탭 후 지점 탭</div>
+    <div><span class="kbd">터치</span>왼쪽 아래 조이스틱: 이동 · 탭: 그 지점으로 이동 / 적 집중 공격 · 한 손가락 끌기: 화면 이동 · 두 손가락: 확대 · 스킬 버튼 탭 후 지점 탭</div>
   </div>
-  <p class="sub" style="margin-top:14px">· 무기는 사거리 안의 적에게 <b>자동 사격</b>합니다. 현측포는 배의 옆면이 적을 향해야 쏩니다 — 측면을 맞추세요.<br>
+  <p class="sub" style="margin-top:14px">· 무기는 사거리 안의 적에게 <b>360° 자동 사격</b>합니다. 배 방향은 신경 쓰지 않아도 됩니다.<br>
   · 같은 계열 무기 2·3·4개 장착 시 <b>전문화 보너스</b>(+10/20/30% 피해, 3개부터 고유 특성).<br>
   · 무기 6칸과 선체·돛·갑판·선장 4칸은 <b>함선을 갈아타도 그대로 승계</b>됩니다.<br>
   · 데미지: 포격(마법) — 선체 저항 적용 / 충각(물리) — 방어력 적용 / 일제 사격(고정) — 모두 무시.<br>
@@ -244,6 +244,19 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
 #touch .sk{width:56px}#touch .sk .b{width:52px;height:52px}
 #touch .sk.sm{width:44px}#touch .sk.sm .b{width:42px;height:42px}
 body.touch #touch{display:flex}
+#joy{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;display:none;z-index:3}
+body.touch #joy{display:block}
+#joy .base{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid rgba(240,220,170,.32);background:radial-gradient(circle,rgba(12,24,40,.18) 0,rgba(12,24,40,.42) 70%,rgba(12,24,40,.5) 100%);box-shadow:inset 0 0 22px rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+#joy .base span{font:700 10px 'Noto Sans KR';color:rgba(243,230,196,.55);margin-bottom:8px;transition:opacity .2s}
+#joy .knob{position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,244,214,.92),rgba(201,162,74,.85) 60%,rgba(120,90,30,.9));border:2px solid rgba(255,255,255,.55);box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#joy.idle{opacity:.6}#joy:not(.idle) .base span{opacity:0}
+@media(orientation:portrait){
+  body.touch #dash{top:calc(60px + var(--sat));bottom:auto;left:calc(6px + var(--sal));right:auto;padding:5px;gap:5px}
+  body.touch #dash .shipcard{width:104px;flex:none}body.touch .shipcard .nm{font-size:12px}
+  body.touch #dash .slots.w{grid-template-columns:repeat(3,24px)}body.touch #dash .slot{width:24px;height:24px;font-size:6.5px}
+  body.touch #feed{top:calc(132px + var(--sat))}
+  body.touch #obj{font-size:11px;max-width:48vw}
+}
 body.touch #dash .skg{display:none}
 @media(max-width:1400px){.shipcard{width:165px}.sk{width:54px}.sk .b{width:48px;height:48px}.sk .nm{width:56px}.slots.w{grid-template-columns:repeat(6,38px)}.slot{width:38px;height:38px;font-size:8.5px}.slots.e,.slots.i{grid-template-columns:repeat(4,33px)}.slots.e .slot,.slots.i .slot{width:33px;height:33px}#mm{width:190px;height:190px}}
 @media(max-width:1000px){.shipcard{width:140px}#specs{display:none}#mm{width:160px;height:160px}.sk{width:48px}.sk .b{width:42px;height:42px}.sk .nm{width:50px;font-size:9.5px}}
@@ -260,6 +273,8 @@ body.touch #dash .skg{display:none}
   #touch{bottom:calc(6px + var(--sab));right:calc(8px + var(--sar));gap:4px}
   #touch .sk .nm{font-size:9px;width:52px}#touch .sk{width:52px}#touch .sk .b{width:50px;height:50px}#touch .sk.sm .b{width:40px;height:40px}
   #toast{bottom:calc(64px + var(--sab))}
+  body.touch #dash{left:50%;transform:translateX(-62%);right:auto}
+  body.touch #dash .shipcard{width:128px}body.touch #dash .slots.w{grid-template-columns:repeat(3,26px)}body.touch #dash .slot{width:26px;height:26px}
   #banner{top:16%;font-size:22px}
   #deathbox{top:24%}
 }
@@ -277,6 +292,7 @@ body.touch #dash .skg{display:none}
     <div class="grp"><label>무기 6칸 · 자동 사격</label><div class="slots w" id="wslots"></div><div class="row2"><div class="slots e" id="eslots"></div><div class="slots i" id="islots"></div></div><div id="specs"></div></div>
   </div>
   <canvas id="mm" class="panel"></canvas>
+  <div id="joy" class="idle"><div class="base"><span>이동</span></div><div class="knob"></div></div>
   <div id="touch"></div>
   <div id="toast"></div>
   <div id="deathbox" class="panel hidden"><b>격침되었습니다</b><div id="deatht"></div></div>
@@ -498,42 +514,42 @@ const FAMILIES = {
 };
 const TGT_LABEL = { any: '전체', ship: '함선 전용', struct: '건물 전용' };
 
-// arc: side = 현측(35°~145°), bow = 선수(±40°), all = 갑판 360°
+// every weapon fires all around the ship (360°)
 // tgt: any | ship (구조물 공격 불가) | struct (구조물만)
 // silent: 쏴도 위치가 드러나지 않고 탄이 적에게 보이지 않음
 const WEAPONS = {
   // ---- 1차 (기본) ----
-  iron: { name: '철제 대포', fam: 'cannon', tier: 1, cost: 300, arc: 'side', tgt: 'any', dmg: 48, cd: 1.4, range: 135, proj: 'ball', desc: '현측 기본 포탄. 배의 옆면을 적에게 맞추면 발사됩니다.' },
-  chain: { name: '쇠사슬탄 포', fam: 'cannon', tier: 1, cost: 300, arc: 'side', tgt: 'ship', dmg: 34, cd: 1.5, range: 125, proj: 'ball', fx: { slow: [0.2, 1.5] }, desc: '돛을 찢는 쇠사슬탄. 함선만 공격하며 20% 둔화.' },
-  sulfur: { name: '유황탄 대포', fam: 'fire', tier: 1, cost: 350, arc: 'side', tgt: 'any', dmg: 32, cd: 1.6, range: 130, proj: 'ball', fx: { burn: [10, 3] }, desc: '맞은 대상을 3초간 불태웁니다.' },
-  frost: { name: '서리탄 대포', fam: 'frost', tier: 1, cost: 350, arc: 'side', tgt: 'ship', dmg: 30, cd: 1.7, range: 135, proj: 'ball', fx: { slow: [0.25, 2] }, desc: '해수를 얼려 함선을 25% 둔화. 함선 전용.' },
+  iron: { name: '철제 대포', fam: 'cannon', tier: 1, cost: 300, arc: 'all', tgt: 'any', dmg: 42, cd: 1.4, range: 135, proj: 'ball', desc: '현측 기본 포탄. 배의 옆면을 적에게 맞추면 발사됩니다.' },
+  chain: { name: '쇠사슬탄 포', fam: 'cannon', tier: 1, cost: 300, arc: 'all', tgt: 'ship', dmg: 30, cd: 1.5, range: 125, proj: 'ball', fx: { slow: [0.2, 1.5] }, desc: '돛을 찢는 쇠사슬탄. 함선만 공격하며 20% 둔화.' },
+  sulfur: { name: '유황탄 대포', fam: 'fire', tier: 1, cost: 350, arc: 'all', tgt: 'any', dmg: 28, cd: 1.6, range: 130, proj: 'ball', fx: { burn: [10, 3] }, desc: '맞은 대상을 3초간 불태웁니다.' },
+  frost: { name: '서리탄 대포', fam: 'frost', tier: 1, cost: 350, arc: 'all', tgt: 'ship', dmg: 26, cd: 1.7, range: 135, proj: 'ball', fx: { slow: [0.25, 2] }, desc: '해수를 얼려 함선을 25% 둔화. 함선 전용.' },
   ballista: { name: '연노포', fam: 'pierce', tier: 1, cost: 350, arc: 'all', tgt: 'ship', dmg: 20, cd: 0.95, range: 150, proj: 'bolt', fx: { poison: [5, 4] }, desc: '360° 회전 발리스타. 독화살, 함선 전용.' },
   gatling: { name: '회전기관포', fam: 'rapid', tier: 1, cost: 400, arc: 'all', tgt: 'ship', dmg: 8, cd: 0.2, range: 100, proj: 'bullet', desc: '태엽 동력 근거리 연사포. 함선 전용.' },
   rod: { name: '피뢰포', fam: 'storm', tier: 1, cost: 450, arc: 'all', tgt: 'any', dmg: 34, cd: 2.0, range: 140, proj: 'chain', fx: { chain: 2 }, desc: '번개가 주변 적 2명에게 튑니다.' },
-  mirror: { name: '태양경', fam: 'beam', tier: 1, cost: 450, arc: 'bow', tgt: 'any', dmg: 64, cd: 2.4, range: 175, proj: 'beam', desc: '선수 방향 집광 광선. 사거리가 시야보다 길 수 있습니다.' },
+  mirror: { name: '태양경', fam: 'beam', tier: 1, cost: 450, arc: 'all', tgt: 'any', dmg: 56, cd: 2.4, range: 175, proj: 'beam', desc: '선수 방향 집광 광선. 사거리가 시야보다 길 수 있습니다.' },
   mortar: { name: '공성 박격포', fam: 'siege', tier: 1, cost: 400, arc: 'all', tgt: 'struct', dmg: 60, cd: 2.8, range: 190, proj: 'shell', fx: { aoe: 26, struct: 1.6 }, desc: '건물 전용 곡사포. 섬 너머로 구조물을 포격합니다.' },
   flare: { name: '조명탄 투척기', fam: 'siege', tier: 1, cost: 250, arc: 'all', tgt: 'any', dmg: 12, cd: 4.0, range: 200, proj: 'shell', fx: { aoe: 16, reveal: [120, 4] }, desc: '착탄 지점 반경 120m의 안개와 은신을 4초간 밝힙니다.' },
   silent: { name: '소음 석궁', fam: 'shadow', tier: 1, cost: 400, arc: 'all', tgt: 'ship', dmg: 38, cd: 2.1, range: 170, proj: 'bolt', silent: true, desc: '은밀 무기 — 쏴도 위치가 드러나지 않고 화살이 적에게 보이지 않습니다.' },
-  bounty: { name: '현상금포', fam: 'hunt', tier: 1, cost: 450, arc: 'side', tgt: 'ship', dmg: 50, cd: 1.9, range: 135, proj: 'ball', fx: { bounty: 60, execute: 0.15 }, desc: '체력 40% 미만 함선 +15% 피해, 격침 시 +60골드.' },
+  bounty: { name: '현상금포', fam: 'hunt', tier: 1, cost: 450, arc: 'all', tgt: 'ship', dmg: 44, cd: 1.9, range: 135, proj: 'ball', fx: { bounty: 60, execute: 0.15 }, desc: '체력 40% 미만 함선 +15% 피해, 격침 시 +60골드.' },
   // ---- 2차 조합 ----
-  twin: { name: '이중 포열', fam: 'cannon', tier: 2, recipe: ['iron', 'iron'], rc: 250, arc: 'side', tgt: 'any', dmg: 64, cd: 1.1, range: 140, proj: 'ball', desc: '두 줄 포열의 빠른 현측 사격.' },
+  twin: { name: '이중 포열', fam: 'cannon', tier: 2, recipe: ['iron', 'iron'], rc: 250, arc: 'all', tgt: 'any', dmg: 56, cd: 1.1, range: 140, proj: 'ball', desc: '두 줄 포열의 빠른 현측 사격.' },
   ripper: { name: '돛 찢개 산탄포', fam: 'rapid', tier: 2, recipe: ['chain', 'gatling'], rc: 300, arc: 'all', tgt: 'ship', dmg: 12, cd: 0.24, range: 115, proj: 'bullet', fx: { slow: [0.15, 1] }, desc: '쇠사슬 산탄 연사. 함선 전용, 둔화.' },
   greek: { name: '그리스 화염포', fam: 'fire', tier: 2, recipe: ['sulfur', 'mortar'], rc: 300, arc: 'all', tgt: 'any', dmg: 58, cd: 2.4, range: 165, proj: 'shell', fx: { aoe: 34, burn: [20, 4] }, desc: '착탄 지점을 불바다로 만드는 화염탄.' },
   harpoon: { name: '빙결 작살포', fam: 'frost', tier: 2, recipe: ['frost', 'ballista'], rc: 300, arc: 'all', tgt: 'ship', dmg: 54, cd: 1.8, range: 165, proj: 'bolt', fx: { slow: [0.4, 2], pierce: 1 }, desc: '관통 빙결 작살. 40% 둔화, 함선 전용.' },
   dragon: { name: '해룡골 연노포', fam: 'pierce', tier: 2, recipe: ['ballista', 'ballista'], rc: 300, arc: 'all', tgt: 'ship', dmg: 42, cd: 1.0, range: 170, proj: 'bolt', fx: { poison: [12, 4], pierce: 1, antiheal: 0.5 }, desc: '일직선 관통 맹독, 회복 50% 감소.' },
   tempest: { name: '폭풍우 피뢰포', fam: 'storm', tier: 2, recipe: ['rod', 'iron'], rc: 300, arc: 'all', tgt: 'any', dmg: 50, cd: 1.8, range: 150, proj: 'chain', fx: { chain: 4 }, desc: '번개가 적 4명에게 연쇄됩니다.' },
-  relic: { name: '성유물 동력포', fam: 'beam', tier: 2, recipe: ['mirror', 'mirror'], rc: 350, arc: 'bow', tgt: 'any', dmg: 140, cd: 2.8, range: 200, proj: 'beam', fx: { pierce: 1 }, desc: '관통 장거리 광선.' },
+  relic: { name: '성유물 동력포', fam: 'beam', tier: 2, recipe: ['mirror', 'mirror'], rc: 350, arc: 'all', tgt: 'any', dmg: 123, cd: 2.8, range: 200, proj: 'beam', fx: { pierce: 1 }, desc: '관통 장거리 광선.' },
   breach: { name: '파성추 공성포', fam: 'siege', tier: 2, recipe: ['mortar', 'mortar'], rc: 300, arc: 'all', tgt: 'struct', dmg: 140, cd: 3.0, range: 210, proj: 'shell', fx: { aoe: 30, struct: 2.0 }, desc: '건물 전용. 포대 하나를 빠르게 무너뜨립니다.' },
   observe: { name: '관측 박격포', fam: 'siege', tier: 2, recipe: ['mortar', 'flare'], rc: 250, arc: 'all', tgt: 'any', dmg: 66, cd: 2.8, range: 210, proj: 'shell', fx: { aoe: 34, reveal: [160, 5], struct: 1.4 }, desc: '착탄 지점 반경 160m 시야 확보.' },
-  longbow: { name: '그림자 장궁', fam: 'shadow', tier: 2, recipe: ['silent', 'mirror'], rc: 350, arc: 'bow', tgt: 'ship', dmg: 105, cd: 2.6, range: 215, proj: 'bolt', silent: true, desc: '은밀 장거리 저격. 아군 시야(부표·등대)가 있으면 안개 밖에서 암살.' },
+  longbow: { name: '그림자 장궁', fam: 'shadow', tier: 2, recipe: ['silent', 'mirror'], rc: 350, arc: 'all', tgt: 'ship', dmg: 92, cd: 2.6, range: 215, proj: 'bolt', silent: true, desc: '은밀 장거리 저격. 아군 시야(부표·등대)가 있으면 안개 밖에서 암살.' },
   venom: { name: '독침 암습포', fam: 'shadow', tier: 2, recipe: ['silent', 'ballista'], rc: 300, arc: 'all', tgt: 'ship', dmg: 44, cd: 1.5, range: 160, proj: 'bolt', silent: true, fx: { poison: [10, 4], rear: 0.5 }, desc: '은밀 독침. 선미(뒤쪽)에 맞히면 +50% 피해.' },
-  eclipse: { name: '월식 현상금포', fam: 'hunt', tier: 2, recipe: ['bounty', 'iron'], rc: 300, arc: 'side', tgt: 'ship', dmg: 100, cd: 2.2, range: 145, proj: 'ball', fx: { bounty: 150, execute: 0.4 }, desc: '체력 40% 미만 +40% 피해, 격침 +150골드.' },
+  eclipse: { name: '월식 현상금포', fam: 'hunt', tier: 2, recipe: ['bounty', 'iron'], rc: 300, arc: 'all', tgt: 'ship', dmg: 88, cd: 2.2, range: 145, proj: 'ball', fx: { bounty: 150, execute: 0.4 }, desc: '체력 40% 미만 +40% 피해, 격침 +150골드.' },
   // ---- 3차 조합 ----
-  grand: { name: '대함 전열포대', fam: 'cannon', tier: 3, recipe: ['twin', 'twin'], rc: 500, arc: 'side', tgt: 'any', dmg: 84, cd: 0.85, range: 150, proj: 'ball', desc: '세 줄 포열의 폭풍 같은 현측 사격.' },
+  grand: { name: '대함 전열포대', fam: 'cannon', tier: 3, recipe: ['twin', 'twin'], rc: 500, arc: 'all', tgt: 'any', dmg: 74, cd: 0.85, range: 150, proj: 'ball', desc: '세 줄 포열의 폭풍 같은 현측 사격.' },
   hellfire: { name: '지옥불 해일포', fam: 'fire', tier: 3, recipe: ['greek', 'sulfur'], rc: 500, arc: 'all', tgt: 'any', dmg: 92, cd: 2.4, range: 175, proj: 'shell', fx: { aoe: 46, burn: [32, 4] }, desc: '거대한 화염 해일 — 넓은 범위 지속 화상.' },
   zero: { name: '절대영도 작살', fam: 'frost', tier: 3, recipe: ['harpoon', 'chain'], rc: 500, arc: 'all', tgt: 'ship', dmg: 88, cd: 1.9, range: 175, proj: 'bolt', fx: { slow: [0.5, 2.5], stun: 0.35, pierce: 1 }, desc: '관통 빙결, 50% 둔화 + 짧은 기절. 함선 전용.' },
   spire: { name: '뇌전 첨탑포', fam: 'storm', tier: 3, recipe: ['tempest', 'rod'], rc: 550, arc: 'all', tgt: 'any', dmg: 150, cd: 3.0, range: 175, proj: 'strike', fx: { aoe: 34, stun: 0.6 }, desc: '하늘에서 벼락 — 범위 기절.' },
-  sunspear: { name: '태양신의 창', fam: 'beam', tier: 3, recipe: ['relic', 'mirror'], rc: 550, arc: 'bow', tgt: 'any', dmg: 230, cd: 3.0, range: 230, proj: 'beam', fx: { pierce: 1 }, desc: '최장거리 관통 광선. 시야 확보가 관건.' },
+  sunspear: { name: '태양신의 창', fam: 'beam', tier: 3, recipe: ['relic', 'mirror'], rc: 550, arc: 'all', tgt: 'any', dmg: 202, cd: 3.0, range: 230, proj: 'beam', fx: { pierce: 1 }, desc: '최장거리 관통 광선. 시야 확보가 관건.' },
   wallbreaker: { name: '성벽 파쇄포', fam: 'siege', tier: 3, recipe: ['breach', 'observe'], rc: 550, arc: 'all', tgt: 'struct', dmg: 290, cd: 3.2, range: 230, proj: 'shell', fx: { aoe: 40, struct: 2.2, reveal: [180, 5] }, desc: '건물 전용 최종 공성포. 요새 벽도 무너뜨립니다.' },
   arbalest: { name: '유령 저격궁', fam: 'shadow', tier: 3, recipe: ['longbow', 'venom'], rc: 600, arc: 'all', tgt: 'ship', dmg: 175, cd: 2.6, range: 240, proj: 'bolt', silent: true, fx: { execute: 0.3 }, desc: '최종 은밀 무기. 어디서 쏘는지 보이지 않는 초장거리 암살.' },
   kingslayer: { name: '왕살해 현상금포', fam: 'hunt', tier: 3, recipe: ['eclipse', 'dragon'], rc: 550, arc: 'all', tgt: 'ship', dmg: 118, cd: 1.8, range: 165, proj: 'bolt', fx: { poison: [12, 4], execute: 0.5, bounty: 250 }, desc: '체력 40% 미만 +50% 피해, 격침 +250골드.' },
@@ -596,7 +612,7 @@ const SKILLS = {
   broadside: { name: '전 포문 일제 사격', icon: 'broadside', cd: 14, tgt: 'side', range: 200, desc: '커서 쪽 현측 14문 일제 사격 — 탄당 34+레벨×2 고정 피해(방어 무시).' },
   ironclad: { name: '철갑 강화', icon: 'shield', cd: 15, tgt: 'self', desc: '4초간 (240 + 최대 내구도 10%) 피해 흡수 보호막.' },
   smokescreen: { name: '화약 연막', icon: 'smoke', cd: 18, tgt: 'self', r: 75, desc: '6초간 반경 75m 연막 — 시야를 가리고 안의 아군은 은신, 적은 20% 둔화.' },
-  barrage: { name: '함포 탄막', icon: 'barrage', cd: 65, tgt: 'self', ult: true, desc: '[궁극기] 6초간 공격 속도 +80%, 현측 무기가 사방으로 발사됩니다.' },
+  barrage: { name: '함포 탄막', icon: 'barrage', cd: 65, tgt: 'self', ult: true, desc: '[궁극기] 즉시 전 무기 재장전, 6초간 공격 속도 +80%.' },
   // 철갑 화염선
   drift: { name: '앵커 턴 드리프트', icon: 'anchor', cd: 11, tgt: 'point', r: 55, desc: '커서 방향 급선회 + 물보라 — 주변 55m 60+레벨×6 물리 피해, 40% 둔화, 무기 재장전, 3초 공속 +40%.' },
   flame: { name: '화염 분사', icon: 'flame', cd: 9, tgt: 'cone', range: 90, w: 0.65, desc: '전방 90m 부채꼴 화염 — 80+레벨×10 피해, 3초 화상(초당 30).' },
@@ -632,7 +648,7 @@ const SHIPS = {
   inter: { name: '장거리 요격선', role: '고속 저격·추격', price: 1000, hp: 1000, regen: 4, armor: 2, mr: 0.1, spd: 36, turn: 1.9, rad: 8, vis: 230, model: 'inter', rangeMul: 1.08, color: '#3fa0a8',
     skills: ['snipe', 'harpoonhook', 'spyglass', 'huntmark'], perk: '무기 사거리 +8%', rec: ['mirror', 'ballista', 'mirror', 'silent', 'bounty', 'ballista'], plan: ['sunspear', 'dragon', 'relic', 'kingslayer', 'longbow', 'twin'] },
   battle: { name: '중거리 전함', role: '지속 화력·한타', price: 1800, hp: 1950, regen: 6, armor: 6, mr: 0.2, spd: 27, turn: 1.0, rad: 13, vis: 200, model: 'battle', sideMul: 1.2, color: '#7a6a4a',
-    skills: ['broadside', 'ironclad', 'smokescreen', 'barrage'], perk: '현측 무기 피해 +20%', rec: ['iron', 'iron', 'sulfur', 'iron', 'frost', 'chain'], plan: ['grand', 'grand', 'zero', 'hellfire', 'twin', 'observe'] },
+    skills: ['broadside', 'ironclad', 'smokescreen', 'barrage'], perk: '대포 계열 무기 피해 +20%', rec: ['iron', 'iron', 'sulfur', 'iron', 'frost', 'chain'], plan: ['grand', 'grand', 'zero', 'hellfire', 'twin', 'observe'] },
   brawler: { name: '철갑 화염선', role: '근접 돌격', price: 1400, hp: 1700, regen: 6, armor: 9, mr: 0.18, spd: 31, turn: 1.4, rad: 11, vis: 190, model: 'brawler', frontArmor: 0.25, color: '#b0482c',
     skills: ['drift', 'flame', 'ram', 'overload'], perk: '정면 피격 피해 -25%', rec: ['gatling', 'sulfur', 'chain', 'gatling', 'sulfur', 'frost'], plan: ['ripper', 'hellfire', 'zero', 'grand', 'greek', 'tempest'] },
   sniper: { name: '천문 관측 장포함', role: '원거리 스나이퍼', price: 1600, hp: 1000, regen: 3, armor: 2, mr: 0.1, spd: 28, turn: 1.3, rad: 9, vis: 250, model: 'sniper', rangeMul: 1.1, color: '#3a6a9a',
@@ -649,10 +665,10 @@ const ULT_LEVEL = 6;
 
 // ---------- creeps / minions / structures ----------
 const MINIONS = {
-  sloop: { name: '소형 호위선', hp: 300, regen: 0, armor: 1, mr: 0.05, spd: 22, turn: 2.2, rad: 6, vis: 170, gold: 26, xp: 34, model: 'sloop', w: { dmg: 16, cd: 1.2, range: 105, proj: 'ball', arc: 'all', fx: { struct: 1.6 } } },
-  cog: { name: '중형 보급선', hp: 460, regen: 0, armor: 2, mr: 0.08, spd: 21, turn: 1.8, rad: 8, vis: 180, gold: 40, xp: 52, model: 'cog', heal: 6, w: { dmg: 24, cd: 1.8, range: 120, proj: 'shell', arc: 'all', fx: { aoe: 16, struct: 1.8 } } },
-  liner: { name: '대형 전열함', hp: 1200, regen: 0, armor: 6, mr: 0.15, spd: 20, turn: 1.1, rad: 12, vis: 190, gold: 80, xp: 90, model: 'liner', w: { dmg: 46, cd: 1.9, range: 135, proj: 'ball', arc: 'all', fx: { struct: 1.8 } } },
-  alch: { name: '알케미트 전함', hp: 5000, regen: 8, armor: 10, mr: 0.25, spd: 22, turn: 0.9, rad: 15, vis: 220, gold: 350, xp: 300, model: 'alch', w: { dmg: 110, cd: 2.0, range: 180, proj: 'ball', arc: 'all', fx: { aoe: 26, struct: 1.5 } } },
+  sloop: { name: '소형 호위선', hp: 345, regen: 0, armor: 1, mr: 0.05, spd: 22, turn: 2.2, rad: 6, vis: 170, gold: 26, xp: 34, model: 'sloop', w: { dmg: 16, cd: 1.2, range: 105, proj: 'ball', arc: 'all', fx: { struct: 1.6 } } },
+  cog: { name: '중형 보급선', hp: 529, regen: 0, armor: 2, mr: 0.08, spd: 21, turn: 1.8, rad: 8, vis: 180, gold: 40, xp: 52, model: 'cog', heal: 6, w: { dmg: 24, cd: 1.8, range: 120, proj: 'shell', arc: 'all', fx: { aoe: 16, struct: 1.8 } } },
+  liner: { name: '대형 전열함', hp: 1380, regen: 0, armor: 6, mr: 0.15, spd: 20, turn: 1.1, rad: 12, vis: 190, gold: 80, xp: 90, model: 'liner', w: { dmg: 46, cd: 1.9, range: 135, proj: 'ball', arc: 'all', fx: { struct: 1.8 } } },
+  alch: { name: '알케미트 전함', hp: 5750, regen: 8, armor: 10, mr: 0.25, spd: 22, turn: 0.9, rad: 15, vis: 220, gold: 350, xp: 300, model: 'alch', w: { dmg: 110, cd: 2.0, range: 180, proj: 'ball', arc: 'all', fx: { aoe: 26, struct: 1.5 } } },
 };
 const MONSTERS = {
   elem: { name: '물의 정령', hp: 520, regen: 2, armor: 1, mr: 0.2, spd: 22, rad: 8, gold: 55, xp: 60, model: 'elem', w: { dmg: 26, cd: 1.3, range: 95, proj: 'bolt', arc: 'all', fx: { slow: [0.15, 1] } } },
@@ -1598,6 +1614,7 @@ float fhs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float fvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fhs(i), fhs(i + vec2(1, 0)), f.x), mix(fhs(i + vec2(0, 1)), fhs(i + vec2(1, 1)), f.x), f.y); }
 vec3 applyFow(vec3 c, float v, vec3 wp){
   if (v > 0.995) return c;
+  v = smoothstep(0.0, 1.0, clamp(v + (fvn(wp.xz * 0.05 + u_time * 0.05) - 0.5) * 0.35 * v * (1.0 - v) * 4.0, 0.0, 1.0)); // ragged, misty edge instead of a crisp circle
   float n = fvn(wp.xz * 0.011 + vec2(u_time * 0.018, u_time * 0.011)) * 0.6 + fvn(wp.xz * 0.034 - vec2(u_time * 0.03, -u_time * 0.02)) * 0.4;
   float l = dot(c, vec3(0.3, 0.59, 0.11));
   vec3 g = mix(vec3(l), c, 0.22) * 0.26;
@@ -2140,7 +2157,10 @@ const R = {
   },
   updateFow(vis) { // vis: Float32Array VN*VN 0..1
     if (!this.fowBytes) return;
-    for (let i = 0; i < vis.length; i++) this.fowBytes[i] = vis[i] * 255;
+    // display only: soften the edge of revealed areas (separable 5-tap blur ≈ 25 m feather)
+    const N = World.VN, t = this._fowTmp || (this._fowTmp = new Float32Array(N * N)), K = [0.12, 0.22, 0.32, 0.22, 0.12];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let a = 0; for (let k = -2; k <= 2; k++) a += vis[j * N + clamp(i + k, 0, N - 1)] * K[k + 2]; t[j * N + i] = a; }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let a = 0; for (let k = -2; k <= 2; k++) a += t[clamp(j + k, 0, N - 1) * N + i] * K[k + 2]; this.fowBytes[j * N + i] = a * 255; }
     gl.bindTexture(gl.TEXTURE_2D, this.fowTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, World.VN, World.VN, gl.RED, gl.UNSIGNED_BYTE, this.fowBytes);
   },
   resize(force) {
@@ -2390,6 +2410,8 @@ function removeBuff(u, k) { u.buffs = u.buffs.filter(b => b.k !== k); }
 
 // ---------------- targeting ----------------
 function inArc(u, arc, tx, tz) {
+  return true; // all weapons fire 360°
+
   if (arc === 'all' || u.kind !== 'hero') return true;
   if (arc === 'side' && u.has('barrage')) return true;
   const rel = Math.abs(angNorm(angTo(u.x, u.z, tx, tz) - u.yaw));
@@ -2442,7 +2464,7 @@ function fireWeapon(G, u, wi, t) {
   const p = u.player;
   if (p) {
     const fc = u.fam[def.fam] || 0; dmg *= 1 + famBonus(fc);
-    if (def.arc === 'side') dmg *= 1 + (u.st.sideDmg || 0);
+    if (def.fam === 'cannon') dmg *= 1 + (u.st.sideDmg || 0);
     if (def.silent && u.fam.shadow >= 3) dmg *= 1.2;
     if (u.has('mistFirst')) dmg *= 1.6;
   }
@@ -3299,7 +3321,7 @@ const AI = {
     }
   },
   maxRange(u, kind) { let r = 0; for (const w of u.weapons) { const g = w.def.tgt || 'any'; if (kind === 'ship' && g === 'struct') continue; if (kind === 'struct' && g === 'ship') continue; r = Math.max(r, weaponRange(u, w.def)); } return r || 110; },
-  sideShare(u) { if (!u.weapons.length) return 0; return u.weapons.filter(w => w.def.arc === 'side').length / u.weapons.length; },
+  sideShare(u) { return 0; }, // all weapons are 360° now: no need to turn broadside
 
   // ---------------- minions ----------------
   minion(G, u) {
@@ -3355,9 +3377,10 @@ const AI = {
     let threat = null, tv = 0;
     for (const s of G.structs) {
       if (s.team !== team || !s.alive || s.protected || G.time - s.lastDmgT > 3) continue;
-      let n = 0; G.query(s.x, s.z, 240, o => { if (o.team === 1 - team && G.canSee(team, o)) n += o.kind === 'hero' ? 3 : o.kind === 'summon' ? 4 : 1; });
+      let n = 0, heroes = 0; G.query(s.x, s.z, 240, o => { if (o.team === 1 - team && G.canSee(team, o)) { n += o.kind === 'hero' ? 3 : o.kind === 'summon' ? 4 : 1; if (o.kind === 'hero') heroes++; } });
       const v = n * (s.kind === 'fort' || s.kind === 'guard' ? 3 : s.kind === 'yard' ? 2 : 1);
-      if (n >= 3 && v > tv) { tv = v; threat = s; }
+      // a lone minion wave chipping at a tower is not worth pulling the whole fleet home
+      if ((heroes >= 1 && n >= 3 || n >= 8) && v > tv) { tv = v; threat = s; }
     }
     if (threat && (t > 240 || tv > 9)) return { k: 'defend', x: threat.x, z: threat.z, s: threat };
     if (t < 420) return { k: 'lane' };
@@ -3379,7 +3402,7 @@ const AI = {
   bot(G, p) {
     const u = p.unit, A = p.ai;
     if (!u.alive) { this.shop(G, p); return; }
-    if (G.canShop(p)) { this.shop(G, p); if (u.hpPct < 0.88 && G.inBase(u)) { u.path = null; return; } }
+    if (G.canShop(p)) { this.shop(G, p); if (u.hpPct < 0.88 && G.inBase(u)) { const f = World.fountains[p.team]; if (dist(u.x, u.z, f.x, f.z) > 70) this.goto(u, f.x, f.z, 40); else u.path = null; return; } } // heal inside the fountain's reach (115 m), not just anywhere in the harbour
     if (u.channel || u.has('pull')) return;
     const R = this.maxRange(u, 'ship'), hp = u.hpPct, base = World.fountains[p.team];
     const enemies = [], allies = []; let enemyTower = null;
@@ -3721,7 +3744,7 @@ const PVE = {
     const diff = { easy: 0.75, normal: 1, hard: 1.3 }[o.diff || 'normal']; G.scn.diff = diff;
     if (o.exp === 'storm') G.scnUpdate = dt => this.stormTick(G, dt);
     else if (o.exp === 'kraken') {
-      const k = new Unit({ team: 1, kind: 'monster', sub: 'kraken', name: '심연의 크라켄', x: 0, z: 0, yaw: 2.4, rad: 30, hp: 24000 * diff, maxHp: 24000 * diff, armor: 10, mr: 0.28, regen: 0, baseSpd: 0.01, turnRate: 0.8, vision: 460, model: 'kraken', immovable: true, boss: true, homeX: 0, homeZ: 0, gold: 0, xp: 0 });
+      const k = new Unit({ team: 1, kind: 'monster', sub: 'kraken', name: '심연의 크라켄', x: 0, z: 0, yaw: 2.4, rad: 30, hp: 52000 * diff, maxHp: 52000 * diff, armor: 10, mr: 0.28, regen: 0, baseSpd: 0.01, turnRate: 0.8, vision: 460, model: 'kraken', immovable: true, boss: true, homeX: 0, homeZ: 0, gold: 0, xp: 0 });
       k.weapons = [weaponInst({ dmg: 125 * diff, cd: 2.0, range: 170, proj: 'slam', arc: 'all', fx: { aoe: 42, stun: 0.6 }, key: 'boss_slam', fam: 'cannon' }), weaponInst({ dmg: 44 * diff, cd: 1.1, range: 210, proj: 'bolt', arc: 'all', fx: { slow: [0.2, 1] }, key: 'boss_spit', fam: 'cannon' })];
       G.units.push(k); G.boss = k; G.scn.phase = 0; G.scn.inkT = 14; G.scn.tideT = 22;
       G.scnUpdate = dt => this.krakenTick(G, dt);
@@ -4210,7 +4233,7 @@ const UI = {
   },
   tgtTag(w) { return w.tgt === 'ship' ? '<span class="tag" style="background:#5a2a2a;color:#ffc9c0">함선 전용</span>' : w.tgt === 'struct' ? '<span class="tag" style="background:#5a4020;color:#ffe0b0">건물 전용</span>' : '<span class="tag">전체</span>'; },
   weaponTip(k) {
-    const w = WEAPONS[k], arc = { side: '현측 (좌·우)', bow: '선수 (전방)', all: '갑판 360°' }[w.arc];
+    const w = WEAPONS[k], arc = '360°';
     return `<b>${w.name}</b> <span class="tag" style="color:${FAMILIES[w.fam].color}">${FAMILIES[w.fam].name}</span> ${this.tgtTag(w)}${w.silent ? ' <span class="tag" style="background:#3a2a6a;color:#d8ccff">은밀</span>' : ''}<br>${w.tier}차 · 피해 ${w.dmg} · 재장전 ${w.cd}초 · 사거리 ${w.range}m · ${arc}<br>${w.desc}${w.tier > 1 ? `<br><span class="gold-t">조합: ${w.recipe.map(r => WEAPONS[r].name).join(' + ')} + ${w.rc}G</span>` : ''}${w.into.length ? `<br><span class="meta">→ ${w.into.map(r => WEAPONS[r].name).join(', ')}</span>` : ''}`;
   },
 
@@ -4237,7 +4260,7 @@ const UI = {
         const usedSet = new Set(use.map(i => p.weapons[i]));
         const recipe = w.tier > 1 ? `<div style="margin-top:4px">${w.recipe.map(r => `<span class="tag${p.weapons.includes(r) ? ' g' : ''}">${p.weapons.includes(r) ? '✓ ' : ''}${WEAPONS[r].name}</span>`).join('')}<span class="tag y">+${w.rc}G</span></div>` : '';
         const into = w.into.length ? `<div class="meta" style="margin-top:3px">→ 조합처: ${w.into.map(r => WEAPONS[r].name).join(', ')}</div>` : '';
-        const arc = { side: '현측', bow: '선수', all: '360°' }[w.arc];
+        const arc = '360°';
         h += item({ name: w.name, cost, rec: recTree.has(k), meta: `<span style="color:${FAMILIES[w.fam].color}">${FAMILIES[w.fam].name}</span> · 피해 ${w.dmg} · ${w.cd}초 · ${w.range}m · ${arc}${cnt[w.fam] ? ` · 보유 ${cnt[w.fam]}` : ''}`, desc: w.desc + recipe + into, tags: (recTree.has(k) ? '<span class="tag g">추천</span>' : '') + this.tgtTag(w) + (w.silent ? '<span class="tag" style="background:#3a2a6a;color:#d8ccff">은밀</span>' : ''), btn: buyBtn('w', k, cost, use.length ? '조합' : '구매') });
       }
     } else if (this.shopTab === 'equip') {
@@ -4288,7 +4311,7 @@ const UI = {
   // ---------------- overlay ----------------
   drawOverlay(dt) {
     const c = this.ctx, W = this.ov.clientWidth, H = this.ov.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (this.ov.width !== Math.floor(W * dpr)) { this.ov.width = Math.floor(W * dpr); this.ov.height = Math.floor(H * dpr); }
+    if (this.ov.width !== Math.floor(W * dpr) || this.ov.height !== Math.floor(H * dpr)) { this.ov.width = Math.floor(W * dpr); this.ov.height = Math.floor(H * dpr); }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     if (!G.me || Main.state !== 'game') return;
     const me = G.me, team = me.team;
@@ -4350,7 +4373,7 @@ const UI = {
   },
   drawMinimap() {
     const cv = this.mm, dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
-    if (cv.width !== Math.floor(W * dpr)) { cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr); }
+    if (cv.width !== Math.floor(W * dpr) || cv.height !== Math.floor(H * dpr)) { cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr); }
     const c = this.mctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingEnabled = true;
     if (!this.mmBg) return;
     c.drawImage(this.mmBg, 0, 0, W, H);
@@ -4385,14 +4408,14 @@ const UI = {
 const SLOT_OF = { q: 0, w: 1, e: 2, r: 3 };
 const ITEM_KEYS = ['kit', 'anti', 'buoy', 'flarei'];
 const Input = {
-  keys: {}, mx: 0, my: 0, inside: false, tab: false, aim: -1, targeting: null, pts: new Map(), pinch: null, moved: false,
+  keys: {}, mx: 0, my: 0, inside: false, tab: false, aim: -1, targeting: null, pts: new Map(), pinch: null, moved: false, joy: null, JR: 56,
   init(cv) {
     this.cv = cv;
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('pointerdown', e => this.down(e));
     window.addEventListener('pointermove', e => this.move(e));
     window.addEventListener('pointerup', e => this.up(e));
-    window.addEventListener('pointercancel', e => { this.pts.delete(e.pointerId); this.pinch = null; });
+    window.addEventListener('pointercancel', e => { if (this.joy && e.pointerId === this.joy.id) { this.joyEnd(e, false); return; } this.pts.delete(e.pointerId); this.pinch = null; });
     cv.addEventListener('wheel', e => { e.preventDefault(); Cam.dist = clamp(Cam.dist * (1 + Math.sign(e.deltaY) * 0.1), 80, 420); }, { passive: false });
     document.addEventListener('mouseleave', () => this.inside = false);
     window.addEventListener('keydown', e => this.kd(e));
@@ -4426,6 +4449,8 @@ const Input = {
     Snd.init();
     if (e.pointerType === 'touch') document.body.classList.add('touch');
     else if (e.pointerType === 'mouse') document.body.classList.remove('touch');
+    // left thumb: floating joystick anywhere in the lower-left of the screen
+    if (e.pointerType === 'touch' && !this.joy && !this.targeting && this.joyZone(e.clientX, e.clientY)) { this.joyStart(e); return; }
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
     this.mx = e.clientX; this.my = e.clientY;
     if (this.pts.size === 2) { const [a, b] = [...this.pts.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: Cam.dist }; this.moved = true; return; }
@@ -4437,6 +4462,7 @@ const Input = {
     }
   },
   move(e) {
+    if (this.joy && e.pointerId === this.joy.id) { this.joyMove(e); return; }
     this.mx = e.clientX; this.my = e.clientY; this.inside = true;
     const pt = this.pts.get(e.pointerId);
     if (pt) {
@@ -4446,8 +4472,45 @@ const Input = {
       if (e.pointerType === 'mouse' && this.dragCam) this.panBy(px, py, e.clientX, e.clientY, 1);
     }
   },
+  // ---------- virtual joystick ----------
+  joyZone(x, y) { if (Main.state !== 'game' || !G.me || G.over) return false; const land = Cam.w > Cam.h; return x < Cam.w * (land ? 0.34 : 0.55) && y > Cam.h * (land ? 0.32 : 0.6); },
+  joyHome() { const key = Cam.w + 'x' + Cam.h; if (this._hk === key) return this._home; const land = Cam.w > Cam.h, cs = getComputedStyle(document.documentElement), sal = parseFloat(cs.getPropertyValue('--sal')) || 0, sab = parseFloat(cs.getPropertyValue('--sab')) || 0; this._hk = key; return (this._home = land ? [96 + sal, Cam.h - 92 - sab] : [92 + sal, Cam.h - 116 - sab]); },
+  joyStart(e) {
+    const m = this.JR + 10, bx = clamp(e.clientX, m, Cam.w - m), by = clamp(e.clientY, m, Cam.h - m);
+    this.joy = { id: e.pointerId, bx, by, x: e.clientX, y: e.clientY, t0: performance.now(), moved: false, sent: 0, lastA: 99 };
+    Main.camFollow = true; this.joyDraw();
+  },
+  joyMove(e) { const j = this.joy; j.x = e.clientX; j.y = e.clientY; if (!j.moved && Math.hypot(j.x - j.bx, j.y - j.by) > 10) j.moved = true; this.joyDraw(); },
+  joyEnd(e, real) {
+    const j = this.joy; this.joy = null;
+    if (real && !j.moved && performance.now() - j.t0 < 320) this.command(e.clientX, e.clientY); // a quick tap still moves / attacks there
+    else if (j.moved && G.me) G.orderStop(G.me);
+    this.joyDraw();
+  },
+  joyDraw() {
+    const el = $('#joy'); if (!el) return; const j = this.joy;
+    const [bx, by] = j ? [j.bx, j.by] : this.joyHome();
+    let kx = 0, ky = 0; if (j) { kx = j.x - j.bx; ky = j.y - j.by; const l = Math.hypot(kx, ky); if (l > this.JR) { kx *= this.JR / l; ky *= this.JR / l; } }
+    el.classList.toggle('idle', !j); if (j) this._drawnHome = null;
+    el.firstChild.style.transform = `translate(${bx}px,${by}px)`; el.lastChild.style.transform = `translate(${bx + kx}px,${by + ky}px)`;
+  },
+  joySteer() {
+    const j = this.joy; if (!j || !j.moved || !G.me || !G.me.unit.alive) return;
+    const dx = j.x - j.bx, dy = j.y - j.by, l = Math.hypot(dx, dy); if (l < 10) return;
+    const u = G.me.unit, pr = Cam.project(u.x, 0, u.z) || [Cam.w / 2, Cam.h / 2];
+    // screen direction → world direction through the camera
+    const a = Cam.pick(pr[0], pr[1]), b = Cam.pick(pr[0] + dx / l * 90, pr[1] + dy / l * 90);
+    let ang = a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : Cam.yaw + Math.atan2(dx, -dy);
+    const now = performance.now();
+    if (now - j.sent < 140 && Math.abs(angNorm(ang - j.lastA)) < 0.12) return;
+    j.sent = now; j.lastA = ang;
+    const L = 46; let tx = u.x + Math.cos(ang) * L, tz = u.z + Math.sin(ang) * L;
+    if (World.blocked(tx, tz)) { const q = World.nearestOpen(tx, tz); tx = q[0]; tz = q[1]; }
+    G.orderMove(G.me, tx, tz); u.arrive = 2;
+  },
   panBy(x0, y0, x1, y1, k) { const a = Cam.pick(x0, y0), b = Cam.pick(x1, y1); if (!a || !b) return; Main.camFollow = false; Cam.x -= (b[0] - a[0]) * k; Cam.z -= (b[1] - a[1]) * k; Main.clampCam(); },
   up(e) {
+    if (this.joy && e.pointerId === this.joy.id) { this.joyEnd(e, true); return; }
     const pt = this.pts.get(e.pointerId); this.pts.delete(e.pointerId);
     if (this.pts.size < 2) this.pinch = null;
     this.dragCam = false;
@@ -4548,7 +4611,8 @@ const Input = {
   },
 
   update(dt) {
-    if (Main.state !== 'game' || !G.me) return;
+    if (Main.state !== 'game' || !G.me) { if (this.joy) this.joy = null; return; }
+    if (this.isTouch()) { this.joySteer(); if (!this.joy && this._drawnHome !== this._hk + '') { this.joyDraw(); this._drawnHome = this._hk + ''; } }
     const K = this.keys, sp = Cam.dist * 1.6 * dt;
     const ax = (K.arrowright ? 1 : 0) - (K.arrowleft ? 1 : 0), az = (K.arrowdown ? 1 : 0) - (K.arrowup ? 1 : 0);
     if (ax || az) { Main.camFollow = false; Cam.x += ax * sp; Cam.z += az * sp; }
@@ -4607,7 +4671,11 @@ const Main = {
     R.setQuality(Profile.d.settings.quality);
     UI.init(); Input.init(cv);
     HOOK.on = (t, d) => this.onEvent(t, d);
-    window.addEventListener('resize', () => R.resize());
+    // phones: on rotation the width and height settle at different moments (toolbars, safe areas) → re-check a few times
+    const fit = () => { R.resize(); for (const ms of [120, 350, 800]) setTimeout(() => R.resize(), ms); };
+    window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit);
+    if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+    if (window.ResizeObserver) new ResizeObserver(() => R.resize()).observe(R.canvas);
     this.pwa();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.state === 'game' && !G.over && !this.paused) this.pause(true); if (Snd.ctx && Snd.ctx.state === 'running') Snd.ctx.suspend().catch(() => { }); } else Snd.init && Snd.ctx && Snd.ctx.resume().catch(() => { }); });
     this.toMenu(true);
@@ -4828,11 +4896,11 @@ const Main = {
     // player indicators
     if (this.state === 'game' && G.me.unit.alive) {
       const u = G.me.unit, R0 = AI.maxRange(u, 'ship'), R1 = AI.maxRange(u, 'struct');
-      FX.ring(u.x, u.z, u.rad * 1.5, [2.2, 1.8, 0.5, 0.65]);
-      FX.ring(u.x, u.z, R0, [1, 1, 1, 0.12]);
-      if (Math.abs(R1 - R0) > 8) FX.ring(u.x, u.z, R1, [2, 1.2, 0.4, 0.1]);
+      FX.ring(u.x, u.z, u.rad * 1.5, [2.2, 1.8, 0.5, 0.38]);
+      FX.ring(u.x, u.z, R0, [1, 1, 1, 0.045]);
+      if (Math.abs(R1 - R0) > 8) FX.ring(u.x, u.z, R1, [2, 1.2, 0.4, 0.04]);
       // enemy tower reach: faint when approaching, bright when inside
-      for (const t of G.structs) { if (!t.alive || t.team === u.team || !t.weapons[0]) continue; const reach = t.weapons[0].def.range + t.rad * 0.5 + u.rad, d = dist(u.x, u.z, t.x, t.z); if (d > reach + 70) continue; FX.ring(t.x, t.z, reach, d < reach ? [3.2, 0.5, 0.3, 0.55] : [2.4, 0.6, 0.4, 0.22], 8); }
+      for (const t of G.structs) { if (!t.alive || t.team === u.team || !t.weapons[0]) continue; const reach = t.weapons[0].def.range + t.rad * 0.5 + u.rad, d = dist(u.x, u.z, t.x, t.z); if (d > reach + 70) continue; FX.ring(t.x, t.z, reach, d < reach ? [3, 0.5, 0.3, 0.32] : [2.4, 0.6, 0.4, 0.12], 8); }
       if (u.focus && u.focus.alive) FX.ring(u.focus.x, u.focus.z, u.focus.rad * 1.4, [3, 0.5, 0.4, 0.8]);
       if (u.path && u.path.length) { const t = u.path[u.path.length - 1]; FX.ring(t[0], t[1], 4, [0.5, 2, 1, 0.6], 2); }
     }
@@ -4924,7 +4992,7 @@ const Main = {
         const def = d.def, col = FAM_COL[def.fam] || FAM_COL.cannon, big = d.big || (d.u.kind === 'tower' || d.u.isStruct && d.u.isStruct() ? 1.6 : d.u.kind === 'hero' ? 1 : 0.7);
         if (def.proj === 'ball' || def.proj === 'shell' || def.proj === 'bullet') FX.muzzle(d.x, d.y, d.z, d.dx, d.dz, def.proj === 'bullet' ? 0.4 : big, def.fam === 'frost' ? [1.5, 2.5, 4] : def.fam === 'fire' ? [6, 2, 0.4] : null);
         if (d.u.kind !== 'minion') Snd.play(def.proj === 'bullet' ? 'gat' : def.proj === 'bolt' ? 'bolt' : def.proj === 'shell' ? 'mortar' : def.proj === 'ball' ? 'cannon' : 'x', d.x, d.z, big);
-        if (me && d.u === me.unit && def.arc === 'side' && Math.random() < 0.04) Snd.say(Math.random() < 0.5 ? '우현 포격 준비!' : '좌현, 발사!');
+        if (me && d.u === me.unit && def.fam === 'cannon' && Math.random() < 0.03) Snd.say(Math.random() < 0.5 ? '우현 포격 준비!' : '좌현, 발사!');
         break;
       }
       case 'impact': {
