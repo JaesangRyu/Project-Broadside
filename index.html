@@ -155,9 +155,9 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
     <div><span class="kbd">D</span>갑판 능력 (해류 도약 갑판) <span class="kbd">S</span>정지</div>
     <div><span class="kbd">1</span>~<span class="kbd">4</span>수리 키트·안티매직·정찰 부표·조명탄 (커서 위치)</div>
     <div><span class="kbd">B</span>귀환 (4.5초) <span class="kbd">P</span>상점 <span class="kbd">Tab</span>전황판</div>
-    <div><span class="kbd">Space</span>내 함선으로 카메라 <span class="kbd">C</span>시점 전환 <span class="kbd">Y</span>카메라 고정</div>
-    <div><span class="kbd">방향키</span>·화면 가장자리: 카메라 이동 · <span class="kbd">휠</span>확대/축소</div>
-    <div><span class="kbd">터치</span>왼쪽 아래 조이스틱: 이동 · 탭: 그 지점으로 이동 / 적 집중 공격 · 한 손가락 끌기: 화면 이동 · 두 손가락: 확대 · 스킬 버튼 탭 후 지점 탭</div>
+    <div><span class="kbd">Space</span>내 함선으로 카메라 <span class="kbd">C</span>시점 전환(추적 → 근접 → 자유) <span class="kbd">Y</span>카메라 고정</div>
+    <div><span class="kbd">방향키</span>·화면 가장자리: 카메라 이동 · <span class="kbd">휠</span>확대/축소 · <span class="kbd">Shift</span>+<span class="kbd">휠</span>카메라 기울이기(수평선까지)</div>
+    <div><span class="kbd">터치</span>왼쪽 아래 조이스틱: 이동 · 탭: 그 지점으로 이동 / 적 집중 공격 · 한 손가락 끌기: 화면 이동 · 두 손가락 벌리기: 확대 · 두 손가락 위아래로 끌기: 카메라 기울이기(위로 = 수평선) · [시점] 버튼: 추적 → 근접 → 자유 · 스킬 버튼 탭 후 지점 탭</div>
   </div>
   <p class="sub" style="margin-top:14px">· 무기는 사거리 안의 적에게 <b>360° 자동 사격</b>합니다. 배 방향은 신경 쓰지 않아도 됩니다.<br>
   · 같은 계열 무기 2·3·4개 장착 시 <b>전문화 보너스</b>(+10/20/30% 피해, 3개부터 고유 특성).<br>
@@ -182,7 +182,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
 </div></div>
 <div id="scr-settings" class="screen hidden"><div class="panel">
   <h2>설정</h2>
-  <div class="field"><label>그래픽 품질</label><div class="row" data-opt="quality"><button class="chip" data-v="high">높음</button><button class="chip" data-v="medium">중간</button><button class="chip" data-v="low">낮음 (모바일 절전)</button></div></div>
+  <div class="field"><label>그래픽 품질</label><div class="row" data-opt="quality"><button class="chip" data-v="high">높음</button><button class="chip" data-v="medium">중간</button><button class="chip" data-v="low">낮음 (모바일 절전)</button></div><div id="gfx-diag" style="font-size:11px;opacity:.55;margin-top:4px"></div></div>
   <div class="field"><label>전체 볼륨</label><input type="range" id="vol" min="0" max="1" step="0.05"></div>
   <div class="field"><label>음악 · 함장 보이스 · 피해 숫자</label><div class="row"><button class="chip" id="t-music">음악</button><button class="chip" id="t-voice">함장 보이스</button><button class="chip" id="t-dmg">피해 숫자</button><button class="chip" id="t-rain">렌즈 빗방울</button><button class="chip" id="t-autoq">프레임 저하 시 자동 품질 낮춤</button></div></div>
   <div class="foot"><span></span><button class="btn gold" data-back>확인</button></div>
@@ -1150,8 +1150,8 @@ const GLX = {
   },
   program(vs, fs, attribs) {
     const p = gl.createProgram();
-    gl.attachShader(p, this.shader(gl.VERTEX_SHADER, '#version 300 es\nprecision highp float;\n' + vs));
-    gl.attachShader(p, this.shader(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n' + fs));
+    gl.attachShader(p, this.shader(gl.VERTEX_SHADER, '#version 300 es\nprecision highp float;\nprecision highp sampler2D;\n' + vs));
+    gl.attachShader(p, this.shader(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\n' + fs));
     if (attribs) attribs.forEach((a, i) => gl.bindAttribLocation(p, i, a));
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
@@ -2328,6 +2328,10 @@ void main(){
     occ += smoothstep(0.12, 0.7, dz) * (1.0 - smoothstep(2.5, 6.0, dz)); }
   o = vec4(vec3(1.0 - occ * 0.085), 1.0);
 }`;
+// depth-copy self test: write a known depth (0.25), copy it, read it back
+const VS_DTEST = `void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, -0.5, 1.0); }`;
+const FS_DTEST = `out vec4 o; void main(){ o = vec4(0.0); }`;
+const FS_DREAD = `uniform sampler2D u_depth; in vec2 v_uv; out vec4 o; void main(){ o = vec4(texture(u_depth, vec2(0.5)).r, 0.0, 0.0, 1.0); }`;
 const FS_RAYS = `
 uniform sampler2D u_tex; uniform sampler2D u_depth; uniform vec2 u_sun; in vec2 v_uv; out vec4 o;
 void main(){
@@ -2575,6 +2579,7 @@ const Cam = {
     this.proj = M4.persp(this.mode === 1 ? 0.95 : 0.78, aspect, 2, 5000);
     this.vp = M4.mul(this.proj, this.view); this.inv = M4.invert(this.vp);
     const v = this.view; this.right = [v[0], v[4], v[8]]; this.up = [v[1], v[5], v[9]];
+    this.fwd = [Math.cos(yaw), Math.sin(yaw)];
   },
   project(x, y, z) { const m = this.vp, w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0.1) return null; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * this.w, (1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5 + 0.5)) * this.h, w]; },
   // screen → water plane (y=0)
@@ -2603,6 +2608,7 @@ const R = {
     this.pBlur = GLX.program(VS_FULL, FS_BLUR);
     this.pComp = GLX.program(VS_FULL, FS_COMP);
     this.pSSAO = GLX.program(VS_FULL, FS_SSAO); this.pRays = GLX.program(VS_FULL, FS_RAYS); this.pWake = GLX.program(VS_FULL, FS_WAKE); this.pVfx = GLX.program(VS_VFX, FS_VFX);
+    this.pDTest = GLX.program(VS_DTEST, FS_DTEST); this.pDRead = GLX.program(VS_FULL, FS_DREAD);
     // wake/ripple ping-pong buffers (needs float render targets)
     if (GLX.floatRT) { const z = new Uint16Array(512 * 512 * 4); this.wT = [GLX.tex(512, 512, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, z), GLX.tex(512, 512, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, z)]; this.wF = [GLX.fbo(this.wT[0]), GLX.fbo(this.wT[1])]; this.wI = 0; this.wRect = null; this.wAcc = 0; }
     this.white = GLX.tex(2, 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(16).fill(255));
@@ -2645,6 +2651,7 @@ const R = {
       : { scale: Math.min(dpr, 0.85), msaa: 0, shadow: false, bloom: false, refl: false, ssao: false, rays: false, wake: false, soft: true };
     if (!GLX.floatRT) this.q.wake = false;
     this.q.msaa = Math.min(this.q.msaa, GLX.maxSamples);
+    if (this.depthNoMS) this.q.msaa = 0; // this GPU loses depth when resolving MSAA (seen on iPhone): keep the depth effects, drop MSAA
     if (this.oceanIn) this.buildOceanGrid();
     this.resize(true);
   },
@@ -2796,6 +2803,13 @@ const R = {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.dCopyFBO = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.dCopyFBO); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.dCopy, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
     this.dCopyOK = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    if (this.dCopyOK && this.pDRead) {
+      this.dCopyOK = this.testDepthCopy(W, H);
+      if (!this.dCopyOK && ms > 0) { console.warn('depth copy from MSAA target failed - MSAA off'); this.depthNoMS = true; this.q.msaa = 0; return this.resize(true); }
+      if (!this.dCopyOK) console.warn('depth copy failed - soft particles / SSAO / god rays off');
+    }
+    this.diag = (this.msFBO ? 'MSAA ' + ms + ' · ' : this.depthNoMS ? 'MSAA 끔(깊이 호환) · ' : '') + (this.dCopyOK ? '깊이 효과 정상' : '깊이 효과 꺼짐');
+    { const el = typeof document !== 'undefined' && document.getElementById('gfx-diag'); if (el) el.textContent = `렌더 ${W}×${H} · ${this.diag}`; }
     // planar reflection (half res)
     this.reflTex = GLX.tex(hw, hh, fmt, gl.RGBA, ftype); this.reflDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.reflDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, hw, hh);
     this.reflFBO = GLX.fbo(this.reflTex, this.reflDepth);
@@ -2803,6 +2817,26 @@ const R = {
     this.rayA = GLX.tex(qw, qh, fmt, gl.RGBA, ftype); this.fRay = GLX.fbo(this.rayA);
     this.dofA = GLX.tex(hw, hh, fmt, gl.RGBA, ftype); this.dofB = GLX.tex(hw, hh, fmt, gl.RGBA, ftype); this.fDofA = GLX.fbo(this.dofA); this.fDofB = GLX.fbo(this.dofB);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  },
+  // write a known depth into the scene target, copy it the way the frame does, read it back.
+  // Some mobile GPUs return the cleared depth (1.0) after an MSAA depth resolve, which made god rays smear the whole picture.
+  testDepthCopy(W, H) {
+    const src = this.msFBO || this.sceneFBO;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, src); gl.viewport(0, 0, W, H);
+    gl.colorMask(false, false, false, false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+    gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.pDTest.p); gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.dCopyFBO);
+    gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    if (!this.dtFBO) { this.dtTex = GLX.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); this.dtFBO = GLX.fbo(this.dtTex); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.dtFBO); gl.viewport(0, 0, 1, 1); gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.pDRead.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.dCopy); gl.uniform1i(this.pDRead.u.u_depth, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST);
+    this.dTestVal = px[0];
+    return Math.abs(px[0] - 64) <= 12;
   },
   setCommon(P) {
     const u = P.u, e = this.env;
@@ -2857,9 +2891,13 @@ const R = {
     if (!this.q.wake || !this.wT) return;
     const S = 300, snap = S / 512 * 8, cx = Math.round(Cam.x / snap) * snap, cz = Math.round(Cam.z / snap) * snap;
     const r0 = [cx - S / 2, cz - S / 2];
+    this.wAcc = Math.min(this.wAcc + dt, 0.1);
+    // the window may only move on a frame that also runs a sim step (the step is what shifts the texture);
+    // moving the rect without shifting the content made ripples jump ~5 m whenever the camera crossed a snap
+    if (this.wRect && this.wAcc < 1 / 30) return;
     let shift = [0, 0];
     if (this.wRect) shift = [(r0[0] - this.wRect[0]) / S, (r0[1] - this.wRect[1]) / S];
-    this.wRect = r0; this.wAcc = Math.min(this.wAcc + dt, 0.1);
+    this.wRect = r0;
     const P = this.pWake; gl.useProgram(P.p); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(this.emptyVAO); gl.viewport(0, 0, 512, 512);
     const n = Math.min(24, src.length), A = this._wsA || (this._wsA = new Float32Array(96)), V = this._wsV || (this._wsV = new Float32Array(48));
     for (let k = 0; k < n; k++) { const w = src[k]; A[k * 4] = w.x; A[k * 4 + 1] = w.z; A[k * 4 + 2] = w.r; A[k * 4 + 3] = w.s; V[k * 2] = w.vx || 0; V[k * 2 + 1] = w.vz || 0; }
@@ -2872,7 +2910,6 @@ const R = {
       gl.uniform2f(P.u.u_shift, first ? shift[0] : 0, first ? shift[1] : 0); first = false;
       gl.drawArrays(gl.TRIANGLES, 0, 3); this.wI = b;
     }
-    if (!first) return; // no step this frame: keep the old window position for the next shift
   },
   drawVfx(list, vp) {
     if (!list || !list.length) return;
@@ -2997,7 +3034,9 @@ const R = {
     }
     // god rays from the sun through cloud gaps and rigging
     let rayCol = [0, 0, 0];
-    if (this.q.rays && useD && (e.rays || 0) > 0) {
+    const hz = Cam.fwd ? Cam.project(Cam.pos[0] + Cam.fwd[0] * 4500, 0, Cam.pos[2] + Cam.fwd[1] * 4500) : null;
+    const skyOn = !!hz && hz[1] > -4; // horizon at or below the top edge → some sky is visible
+    if (this.q.rays && useD && skyOn && (e.rays || 0) > 0) {
       const sp = Cam.project(Cam.pos[0] + this.sunDir[0] * 3000, Cam.pos[1] + this.sunDir[1] * 3000, Cam.pos[2] + this.sunDir[2] * 3000);
       if (sp) { const sx = sp[0] / Cam.w, sy = 1 - sp[1] / Cam.h, k = e.rays * clamp(1.6 - Math.hypot(sx - 0.5, sy - 0.5), 0, 1);
         if (k > 0.01) { pass(this.pRays, this.fRay, qw, qh, this.sceneTex, u => { withDepth(u); gl.uniform2f(u.u_sun, sx, sy); }); rayCol = [k * 1.1, k * 0.95, k * 0.75]; } }
@@ -5161,13 +5200,14 @@ const UI = {
     $('#eslots').innerHTML = ['hull', 'sail', 'deck', 'captain'].map(k => `<div class="slot" id="es-${k}"></div>`).join('');
     $('#islots').innerHTML = ['kit', 'anti', 'buoy', 'flarei'].map((k, i) => `<div class="slot" id="is-${k}" data-tip="<b>${CONSUMABLES[k].name}</b> [${i + 1}]<br>${CONSUMABLES[k].desc}">${iconSVG(CONSUMABLES[k].icon, 20)}<span class="k">${i + 1}</span><span class="n"></span></div>`).join('');
     $('#skillbar').innerHTML = KEYS.map((K, i) => this.skHTML(K.toLowerCase(), K, '', false, i === 3)).join('') + this.skHTML('d', 'D', '갑판', true) + this.skHTML('b', 'B', '귀환', true);
-    $('#touch').innerHTML = `<div class="tr">${KEYS.map((K, i) => this.skHTML(K.toLowerCase(), K, '', false, i === 3)).join('')}</div><div class="tr">${['1', '2', '3', '4'].map((n, i) => this.skHTML(n, n, CONSUMABLES[['kit', 'anti', 'buoy', 'flarei'][i]].name.split(' ').pop(), true)).join('')}${this.skHTML('d', 'D', '도약', true)}</div><div class="tr">${this.skHTML('b', 'B', '귀환', true)}${this.skHTML('shop', '', '상점', true)}${this.skHTML('space', '', '내 배', true)}</div>`;
+    $('#touch').innerHTML = `<div class="tr">${KEYS.map((K, i) => this.skHTML(K.toLowerCase(), K, '', false, i === 3)).join('')}</div><div class="tr">${['1', '2', '3', '4'].map((n, i) => this.skHTML(n, n, CONSUMABLES[['kit', 'anti', 'buoy', 'flarei'][i]].name.split(' ').pop(), true)).join('')}${this.skHTML('d', 'D', '도약', true)}</div><div class="tr">${this.skHTML('b', 'B', '귀환', true)}${this.skHTML('shop', '', '상점', true)}${this.skHTML('space', '', '내 배', true)}${this.skHTML('cam', '', '시점', true)}</div>`;
     for (const el of $$('#touch [data-sk="1"],#touch [data-sk="2"],#touch [data-sk="3"],#touch [data-sk="4"]')) el.querySelector('.icon').innerHTML = iconSVG(CONSUMABLES[['kit', 'anti', 'buoy', 'flarei'][+el.dataset.sk - 1]].icon, 24);
     for (const el of $$('[data-sk="d"]')) el.querySelector('.icon').innerHTML = iconSVG('leap', 22);
     for (const el of $$('[data-sk="b"]')) el.querySelector('.icon').innerHTML = iconSVG('recall', 22);
     for (const el of $$('[data-sk="shop"]')) el.querySelector('.icon').innerHTML = iconSVG('purse', 22);
     for (const el of $$('[data-sk="space"]')) el.querySelector('.icon').innerHTML = iconSVG('snipe', 22);
-    const press = (e, el) => { e.preventDefault(); e.stopPropagation(); const k = el.dataset.sk; if (k === 'shop') this.toggleShop(); else if (k === 'space') Main.camFollow = true; else Input.buttonSkill(k, el); };
+    for (const el of $$('[data-sk="cam"]')) el.querySelector('.icon').innerHTML = iconSVG('eye', 22);
+    const press = (e, el) => { e.preventDefault(); e.stopPropagation(); const k = el.dataset.sk; if (k === 'shop') this.toggleShop(); else if (k === 'space') Main.camFollow = true; else if (k === 'cam') Main.cycleCam(); else Input.buttonSkill(k, el); };
     $('#skillbar').addEventListener('pointerdown', e => { const el = e.target.closest('[data-sk]'); if (el) press(e, el); });
     $('#touch').addEventListener('pointerdown', e => { const el = e.target.closest('[data-sk]'); if (el) press(e, el); });
     $('#islots').addEventListener('pointerdown', e => { const s = e.target.closest('.slot'); if (s) { e.preventDefault(); Input.useItemSlot(s.id.slice(3)); } });
@@ -5520,7 +5560,9 @@ const Input = {
     window.addEventListener('pointermove', e => this.move(e));
     window.addEventListener('pointerup', e => this.up(e));
     window.addEventListener('pointercancel', e => { if (this.joy && e.pointerId === this.joy.id) { this.joyEnd(e, false); return; } this.pts.delete(e.pointerId); this.pinch = null; });
-    cv.addEventListener('wheel', e => { e.preventDefault(); Cam.dist = clamp(Cam.dist * (1 + Math.sign(e.deltaY) * 0.1), 80, 420); }, { passive: false });
+    cv.addEventListener('wheel', e => { e.preventDefault();
+      if (e.shiftKey) { const v = e.deltaY || e.deltaX; if (v && Main.state === 'game') Main.tiltCam(Math.sign(v) * 0.06); return; } // Shift+휠: 카메라 기울이기 (some browsers turn shift+wheel into deltaX)
+      Cam.dist = clamp(Cam.dist * (1 + Math.sign(e.deltaY) * 0.1), 80, 420); }, { passive: false });
     document.addEventListener('mouseleave', () => this.inside = false);
     window.addEventListener('keydown', e => this.kd(e));
     window.addEventListener('keyup', e => this.ku(e));
@@ -5557,7 +5599,7 @@ const Input = {
     if (e.pointerType === 'touch' && !this.joy && !this.targeting && this.joyZone(e.clientX, e.clientY)) { this.joyStart(e); return; }
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
     this.mx = e.clientX; this.my = e.clientY;
-    if (this.pts.size === 2) { const [a, b] = [...this.pts.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: Cam.dist }; this.moved = true; return; }
+    if (this.pts.size === 2) { const [a, b] = [...this.pts.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: Cam.dist, my: (a.y + b.y) / 2, mx: (a.x + b.x) / 2, tilt: Main.camTilt || 0.82, mode: '' }; this.moved = true; clearTimeout(this.lpT); return; }
     this.moved = false;
     if (e.pointerType === 'mouse' && e.button === 0 && e.altKey && this.canAct()) { const w = this.worldAt(e.clientX, e.clientY); if (w) this.pingWheel(e.clientX, e.clientY, w[0], w[1]); return; }
     if (e.pointerType === 'touch' && this.canAct() && this.pts.size === 1) { clearTimeout(this.lpT); const cx = e.clientX, cy = e.clientY; this.lpT = setTimeout(() => { if (!this.moved && this.pts.size === 1) { const w = this.worldAt(cx, cy); if (w) { this.lpUsed = true; this.pingWheel(cx, cy, w[0], w[1]); } } }, 520); }
@@ -5573,7 +5615,14 @@ const Input = {
     const pt = this.pts.get(e.pointerId);
     if (pt) {
       const px = pt.x, py = pt.y; pt.x = e.clientX; pt.y = e.clientY;
-      if (this.pinch && this.pts.size >= 2) { const [a, b] = [...this.pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); Cam.dist = clamp(this.pinch.dist * this.pinch.d / Math.max(d, 10), 80, 420); this.panBy(px, py, e.clientX, e.clientY, 0.5); return; }
+      if (this.pinch && this.pts.size >= 2) {
+        const [a, b] = [...this.pts.values()], P = this.pinch; const d = Math.hypot(a.x - b.x, a.y - b.y), my = (a.y + b.y) / 2, mx = (a.x + b.x) / 2;
+        // two fingers sliding up/down together = tilt; spreading/closing = zoom (+pan). Decide once per gesture.
+        if (!P.mode) { const dy = my - P.my, dd = Math.abs(d - P.d), dx = Math.abs(mx - P.mx);
+          if (Math.abs(dy) > 16 && dd < Math.abs(dy) * 0.45 && dx < Math.abs(dy) && Main.state === 'game') P.mode = 'tilt'; else if (dd > 16 || dx > 22) P.mode = 'pinch'; }
+        if (P.mode === 'tilt') { Main.tiltCam(0); Main.camTilt = clamp(P.tilt + (my - P.my) * 0.0045, Main.TILT[0], Main.TILT[1]); return; }
+        if (P.mode === 'pinch') { Cam.dist = clamp(P.dist * P.d / Math.max(d, 10), 80, 420); this.panBy(px, py, e.clientX, e.clientY, 0.5); }
+        return; }
       if (e.pointerType !== 'mouse' && Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > 12) { this.moved = true; this.panBy(px, py, e.clientX, e.clientY, 1); }
       if (e.pointerType === 'mouse' && this.dragCam) this.panBy(px, py, e.clientX, e.clientY, 1);
     }
@@ -5723,7 +5772,7 @@ const Input = {
     else if (k >= '1' && k <= '4') this.useItemSlot(ITEM_KEYS[+k - 1]);
     else if (k === 'p') UI.toggleShop();
     else if (k === ' ') Main.camFollow = true;
-    else if (k === 'c') { Cam.mode = (Cam.mode + 1) % 3; Main.camFollow = Cam.mode !== 2; UI.toast(['추적 시점', '시네마틱 근접 시점', '자유 시점'][Cam.mode]); }
+    else if (k === 'c') Main.cycleCam();
     else if (k === 'y') { Main.camFollow = !Main.camFollow; UI.toast(Main.camFollow ? '카메라 고정' : '카메라 자유 이동'); }
   },
   ku(e) {
@@ -5992,6 +6041,15 @@ const Main = {
     this.start({ mode: 'pve', exp: o.exp, diff: o.pdiff, weather: E.weather, ship: o.pship, name: Profile.d.name });
   },
   again() { $('#endscr').classList.add('hidden'); if (this.lastOpts.online) { this.toMenu(); UI.screen('online'); return; } if (this.lastOpts.mode === 'arena') this.startArena(); else this.start(this.lastOpts); },
+  // camera tilt: 0.82 = default top-down view, low values bring the horizon and sky into view
+  TILT: [0.16, 1.2],
+  tiltCam(d) { if (Cam.mode === 1) { Cam.mode = 0; this.camFollow = true; } this.camTilt = clamp((this.camTilt || 0.82) + d, this.TILT[0], this.TILT[1]); },
+  cycleCam() {
+    Cam.mode = (Cam.mode + 1) % 3; this.camFollow = Cam.mode !== 2;
+    if (Cam.mode === 0) this.camTilt = 0.82; { const cb = document.querySelector('#touch [data-sk="cam"] .nm'); if (cb) cb.textContent = '시점'; }
+    UI.toast(['추적 시점 (기본 각도)', '시네마틱 근접 시점 — 수평선', '자유 시점 — 카메라가 배를 따라가지 않음'][Cam.mode]);
+    const b = document.querySelector('#touch [data-sk="cam"] .nm'); if (b) b.textContent = ['시점', '근접', '자유'][Cam.mode];
+  },
   clampCam() { const m = clamp(Cam.dist * 0.42, 50, 170), L = World.half - m; Cam.x = clamp(Cam.x, -L, L); Cam.z = clamp(Cam.z, -L, L); },
   start(o) {
     this.goFullscreen();
@@ -6005,7 +6063,7 @@ const Main = {
     G.init(o); if (G.wind) Ocean.snapWind(G.wind.a);
     R.setEnv(o.weather); this.baseEnv = o.weather; this.envK = 0; this.envTo = null; R.fowOn = true; Snd.setStorm(o.weather === 'storm');
     this.fowVis.fill(0);
-    this.state = 'game'; this.camFollow = true; Cam.mode = 0; Cam.pitch = 0.82; Cam.dist = document.body.classList.contains('touch') ? 180 : 200; Cam.yaw = -PI / 2;
+    this.state = 'game'; this.camFollow = true; Cam.mode = 0; Cam.pitch = 0.82; this.camTilt = 0.82; Cam.dist = document.body.classList.contains('touch') ? 180 : 200; Cam.yaw = -PI / 2;
     const u = G.me.unit; Cam.x = u.x; Cam.z = u.z;
     UI.showHUD(true); UI.toggleShop(o.mode !== 'tutorial'); UI.tutPanel(o.mode === 'tutorial'); document.body.classList.toggle('tutmode', o.mode === 'tutorial');
     if (o.mode === 'tutorial') { UI.tutShow({ i: 0, s: TUT.steps[0], stage: 0 }); this.pings.push({ x: G.scn.mark.x, z: G.scn.mark.z, t: 0, col: '#ffd25a' }); }
@@ -6043,7 +6101,8 @@ const Main = {
       const u = G.me.unit;
       if (this.camFollow && u.alive) { const k = Math.min(1, dt * 6); Cam.x = lerp(Cam.x, u.x + u.vx * 0.6, k); Cam.z = lerp(Cam.z, u.z + u.vz * 0.6, k); }
       if (Cam.mode === 1) { Cam.yaw = lerp(Cam.yaw, Cam.yaw + angNorm(u.yaw - Cam.yaw), dt * 2); Cam.pitch = lerp(Cam.pitch, 0.32, dt * 3); Cam.dist = lerp(Cam.dist, 95, dt * 3); }
-      else { Cam.yaw = lerp(Cam.yaw, Cam.yaw + angNorm(-PI / 2 - Cam.yaw), dt * 3); Cam.pitch = lerp(Cam.pitch, 0.82, dt * 3); }
+      else { Cam.yaw = lerp(Cam.yaw, Cam.yaw + angNorm(-PI / 2 - Cam.yaw), dt * 3); Cam.pitch = lerp(Cam.pitch, this.camTilt || 0.82, dt * 6);
+        const minD = 80 + Math.max(0, 0.5 - Cam.pitch) * 180; if (Cam.dist < minD) Cam.dist = lerp(Cam.dist, minD, Math.min(1, dt * 6)); } // low angle: keep the camera off the deck and the waves
       this.clampCam();
     }
     Cam.shake = Math.max(0, Cam.shake - dt * 8);
