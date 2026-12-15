@@ -1141,6 +1141,7 @@ const GLX = {
     this.floatRT = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
     gl.getExtension('OES_texture_float_linear');
     this.maxSamples = gl.getParameter(gl.MAX_SAMPLES) || 0;
+    try { const di = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).replace(/^ANGLE \(|\)$/g, '').slice(0, 48); } catch (e) { this.gpu = ''; }
     return true;
   },
   shader(type, src) {
@@ -2260,7 +2261,7 @@ void main(){
     if (u_stars > 0.0) { vec2 sp = d.xz / (d.y + 0.3) * 160.0; float st = step(0.997, hsh(floor(sp))) * smoothstep(0.1, 0.4, d.y); c += vec3(st) * u_stars * (1.0 - cov); }
   }
   float s = dot(d, u_sunDir); c += u_sunCol * smoothstep(0.9990, 0.9996, s) * 14.0;
-  o = vec4(c, 1.0);
+  o = vec4(c, 0.0); // alpha 0 marks sky for the god-ray mask
 }`;
 
 const VS_PART = `
@@ -2331,13 +2332,14 @@ void main(){
 // depth-copy self test: write a known depth (0.25), copy it, read it back
 const VS_DTEST = `void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, -0.5, 1.0); }`;
 const FS_DTEST = `out vec4 o; void main(){ o = vec4(0.0); }`;
-const FS_DREAD = `uniform sampler2D u_depth; in vec2 v_uv; out vec4 o; void main(){ o = vec4(texture(u_depth, vec2(0.5)).r, 0.0, 0.0, 1.0); }`;
+const FS_DREAD = `uniform sampler2D u_depth; in vec2 v_uv; out vec4 o; void main(){ float d = texture(u_depth, vec2(0.5)).r; o = vec4(d, d > 0.9999 ? 1.0 : 0.0, 0.0, 1.0); }`;
+// god rays: a pixel lets light through only if depth says 'far' AND the sky pass marked it (alpha 0)
 const FS_RAYS = `
 uniform sampler2D u_tex; uniform sampler2D u_depth; uniform vec2 u_sun; in vec2 v_uv; out vec4 o;
 void main(){
   vec2 dl = (v_uv - u_sun) * 0.9 / 24.0, uv = v_uv; float il = 1.0; vec3 acc = vec3(0.0);
   for (int i = 0; i < 24; i++) { uv -= dl; if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) break;
-    float sky = step(0.99999, texture(u_depth, uv).r); vec3 s = min(texture(u_tex, uv).rgb, vec3(12.0)); float l = max(s.r, max(s.g, s.b));
+    vec4 sc = texture(u_tex, uv); float sky = step(0.99999, texture(u_depth, uv).r) * (1.0 - clamp(sc.a, 0.0, 1.0)); vec3 s = min(sc.rgb, vec3(12.0)); float l = max(s.r, max(s.g, s.b));
     acc += s * smoothstep(0.7, 2.6, l) * sky * il; il *= 0.93; }
   o = vec4(acc / 12.0, 1.0);
 }`;
@@ -2608,7 +2610,7 @@ const R = {
     this.pBlur = GLX.program(VS_FULL, FS_BLUR);
     this.pComp = GLX.program(VS_FULL, FS_COMP);
     this.pSSAO = GLX.program(VS_FULL, FS_SSAO); this.pRays = GLX.program(VS_FULL, FS_RAYS); this.pWake = GLX.program(VS_FULL, FS_WAKE); this.pVfx = GLX.program(VS_VFX, FS_VFX);
-    this.pDTest = GLX.program(VS_DTEST, FS_DTEST); this.pDRead = GLX.program(VS_FULL, FS_DREAD);
+    this.pDTest = GLX.program(VS_DTEST, FS_DTEST); this.pDRead = GLX.program(VS_FULL, FS_DREAD); this.pOceanD = GLX.program(VS_OCEAN, FS_DEPTH);
     // wake/ripple ping-pong buffers (needs float render targets)
     if (GLX.floatRT) { const z = new Uint16Array(512 * 512 * 4); this.wT = [GLX.tex(512, 512, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, z), GLX.tex(512, 512, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, z)]; this.wF = [GLX.fbo(this.wT[0]), GLX.fbo(this.wT[1])]; this.wI = 0; this.wRect = null; this.wAcc = 0; }
     this.white = GLX.tex(2, 2, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(16).fill(255));
@@ -2651,7 +2653,6 @@ const R = {
       : { scale: Math.min(dpr, 0.85), msaa: 0, shadow: false, bloom: false, refl: false, ssao: false, rays: false, wake: false, soft: true };
     if (!GLX.floatRT) this.q.wake = false;
     this.q.msaa = Math.min(this.q.msaa, GLX.maxSamples);
-    if (this.depthNoMS) this.q.msaa = 0; // this GPU loses depth when resolving MSAA (seen on iPhone): keep the depth effects, drop MSAA
     if (this.oceanIn) this.buildOceanGrid();
     this.resize(true);
   },
@@ -2803,13 +2804,17 @@ const R = {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.dCopyFBO = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.dCopyFBO); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.dCopy, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
     this.dCopyOK = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    this.dVerify = 0; if (this.depthBroken) this.dCopyOK = false;
+    // Scene depth for SSAO / soft particles / god rays / DOF. Normally copied from the (MSAA) main pass with a depth blit.
+    // Some GPUs (iPhone Safari) hand back an empty depth from that blit even though shadow maps - depth drawn straight
+    // into a texture - work. There we draw a depth-only pre-pass straight into the texture instead (MSAA stays on).
     if (this.dCopyOK && this.pDRead) {
-      this.dCopyOK = this.testDepthCopy(W, H);
-      if (!this.dCopyOK && ms > 0) { console.warn('depth copy from MSAA target failed - MSAA off'); this.depthNoMS = true; this.q.msaa = 0; return this.resize(true); }
-      if (!this.dCopyOK) console.warn('depth copy failed - soft particles / SSAO / god rays off');
+      if (!this.depthPre && !this.testDepthCopy(W, H, false)) { console.warn('depth blit returned no depth - switching to a depth pre-pass'); this.depthPre = true; }
+      if (this.depthPre) this.dCopyOK = this.testDepthCopy(W, H, true);
+      if (!this.dCopyOK) console.warn('depth pre-pass failed too - soft particles / SSAO / DOF off');
     }
-    this.diag = (this.msFBO ? 'MSAA ' + ms + ' · ' : this.depthNoMS ? 'MSAA 끔(깊이 호환) · ' : '') + (this.dCopyOK ? '깊이 효과 정상' : '깊이 효과 꺼짐');
-    { const el = typeof document !== 'undefined' && document.getElementById('gfx-diag'); if (el) el.textContent = `렌더 ${W}×${H} · ${this.diag}`; }
+    this.diag = (this.msFBO ? 'MSAA ' + ms + ' · ' : 'MSAA 없음 · ') + (!this.dCopyOK ? '깊이 효과 꺼짐' : this.depthPre ? '깊이: 전용 패스(호환 모드)' : '깊이: 복사(기본)');
+    { const el = typeof document !== 'undefined' && document.getElementById('gfx-diag'); if (el) el.textContent = `렌더 ${W}×${H} · ${this.diag}${GLX.gpu ? ' · ' + GLX.gpu : ''}`; }
     // planar reflection (half res)
     this.reflTex = GLX.tex(hw, hh, fmt, gl.RGBA, ftype); this.reflDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.reflDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, hw, hh);
     this.reflFBO = GLX.fbo(this.reflTex, this.reflDepth);
@@ -2820,15 +2825,15 @@ const R = {
   },
   // write a known depth into the scene target, copy it the way the frame does, read it back.
   // Some mobile GPUs return the cleared depth (1.0) after an MSAA depth resolve, which made god rays smear the whole picture.
-  testDepthCopy(W, H) {
-    const src = this.msFBO || this.sceneFBO;
+  testDepthCopy(W, H, direct) {
+    const src = direct ? this.dCopyFBO : this.msFBO || this.sceneFBO;
     gl.bindFramebuffer(gl.FRAMEBUFFER, src); gl.viewport(0, 0, W, H);
     gl.colorMask(false, false, false, false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.pDTest.p); gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.dCopyFBO);
-    gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    if (!direct) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.dCopyFBO); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.DEPTH_BUFFER_BIT, gl.NEAREST); }
+    this.dTestErr = gl.getError();
     if (!this.dtFBO) { this.dtTex = GLX.tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); this.dtFBO = GLX.fbo(this.dtTex); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.dtFBO); gl.viewport(0, 0, 1, 1); gl.disable(gl.DEPTH_TEST);
     gl.useProgram(this.pDRead.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.dCopy); gl.uniform1i(this.pDRead.u.u_depth, 0);
@@ -2956,6 +2961,20 @@ const R = {
       gl.uniform1f(P.u.u_clipY, 0);
       if (this.quality === 'high') { P = this.pMeshI; this.setCommon(P); gl.uniformMatrix4fv(P.u.u_vp, false, mir); gl.uniform1f(P.u.u_clipY, 1); plain(P); this.drawProps(P); gl.uniform1f(P.u.u_clipY, 0); }
     }
+    // ---- depth pre-pass (compatibility mode): scene depth drawn straight into the depth texture ----
+    if (this.depthPre && this.dCopyOK && (this.q.soft || this.q.ssao || this.q.rays || post.dof)) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.dCopyFBO); gl.viewport(0, 0, W, H);
+      gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+      let P = this.pDepth; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.u_vp, false, Cam.vp); gl.uniform1f(P.u.u_time, this.t);
+      this.drawMeshes(P, opaque, true);
+      if (this.terrain) { gl.uniformMatrix4fv(P.u.u_model, false, M4.ident()); this.terrain.draw(); }
+      P = this.pDepthI; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.u_vp, false, Cam.vp); gl.uniform1f(P.u.u_time, this.t); this.drawProps(P);
+      P = this.pOceanD; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.u_vp, false, Cam.vp); gl.uniform1f(P.u.u_time, this.t); gl.uniform1f(P.u.u_half, World.half);
+      gl.uniform4fv(P.u.u_wd, Ocean.data); gl.uniform2fv(P.u.u_qa, Ocean.qa); gl.uniform2f(P.u.u_focus, Cam.x, Cam.z);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.depthTex); gl.uniform1i(P.u.u_depthTex, 3);
+      for (const [g, drop] of [[this.oceanIn, 0], [this.oceanOut, -0.35]]) { const st = g.step; gl.uniform2f(P.u.u_center, Math.round(Cam.x / st) * st, Math.round(Cam.z / st) * st); gl.uniform1f(P.u.u_drop, drop); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0); }
+      gl.bindVertexArray(null);
+    }
     // ---- main pass ----
     const target = this.msFBO || this.sceneFBO;
     gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, W, H);
@@ -2987,10 +3006,11 @@ const R = {
       const st = g.step; gl.uniform2f(P.u.u_center, Math.round(Cam.x / st) * st, Math.round(Cam.z / st) * st); gl.uniform1f(P.u.u_drop, drop);
       gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0);
     }
+    gl.colorMask(true, true, true, false); // from here on only blended layers: keep the sky mask in alpha (0 sky / 1 geometry)
     if (trans.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); P = this.pMesh; this.setCommon(P); this.drawMeshes(P, trans, false); gl.depthMask(true); gl.disable(gl.BLEND); }
     // depth copy for soft particles / AO / rays / DOF
     const useD = this.dCopyOK && (this.q.soft || this.q.ssao || this.q.rays || post.dof);
-    if (useD) {
+    if (useD && !this.depthPre) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.dCopyFBO);
       gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
@@ -3007,7 +3027,7 @@ const R = {
     gl.enable(gl.BLEND); gl.depthMask(false);
     if (FX.nA) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, FX.instA, 0, FX.nA * 14); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(P.u.u_add, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, FX.nA); }
     if (FX.nB) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, FX.instB, 0, FX.nB * 14); gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(P.u.u_add, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, FX.nB); }
-    gl.disable(gl.BLEND); gl.depthMask(true);
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.colorMask(true, true, true, true);
     if (this.msFBO) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.msFBO); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.sceneFBO);
       gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -3036,13 +3056,13 @@ const R = {
     let rayCol = [0, 0, 0];
     const hz = Cam.fwd ? Cam.project(Cam.pos[0] + Cam.fwd[0] * 4500, 0, Cam.pos[2] + Cam.fwd[1] * 4500) : null;
     const skyOn = !!hz && hz[1] > -4; // horizon at or below the top edge → some sky is visible
-    if (this.q.rays && useD && skyOn && (e.rays || 0) > 0) {
+    if (this.q.rays && skyOn && (e.rays || 0) > 0) {
       const sp = Cam.project(Cam.pos[0] + this.sunDir[0] * 3000, Cam.pos[1] + this.sunDir[1] * 3000, Cam.pos[2] + this.sunDir[2] * 3000);
       if (sp) { const sx = sp[0] / Cam.w, sy = 1 - sp[1] / Cam.h, k = e.rays * clamp(1.6 - Math.hypot(sx - 0.5, sy - 0.5), 0, 1);
-        if (k > 0.01) { pass(this.pRays, this.fRay, qw, qh, this.sceneTex, u => { withDepth(u); gl.uniform2f(u.u_sun, sx, sy); }); rayCol = [k * 1.1, k * 0.95, k * 0.75]; } }
+        if (k > 0.01) { pass(this.pRays, this.fRay, qw, qh, this.sceneTex, u => { if (useD) withDepth(u); else { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.white); gl.uniform1i(u.u_depth, 1); } gl.uniform2f(u.u_sun, sx, sy); }); rayCol = [k * 1.1, k * 0.95, k * 0.75]; } }
     }
     // depth of field source (blurred half-res scene)
-    const dof = post.dof || [0, 0];
+    const dof = useD && post.dof ? post.dof : [0, 0]; // without a trustworthy depth copy DOF would blur everything
     if (dof[1] > 0) { pass(this.pBlur, this.fDofA, hw, hh, this.sceneTex, u => gl.uniform2f(u.u_dir, 2 / hw, 0)); pass(this.pBlur, this.fDofB, hw, hh, this.dofA, u => gl.uniform2f(u.u_dir, 0, 2 / hh)); }
     // composite
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
@@ -3057,6 +3077,18 @@ const R = {
     gl.uniform1f(P.u.u_bloomAmt, this.q.bloom ? e.bloom : 0); gl.uniform1f(P.u.u_exposure, e.exp * (1 + this.lightning * 0.8)); gl.uniform1f(P.u.u_sat, e.sat); gl.uniform3fv(P.u.u_grade, e.grade);
     gl.uniform1f(P.u.u_vig, 0.55); gl.uniform4fv(P.u.u_flashCol, this.flash); gl.uniform1f(P.u.u_time, this.t % 100);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // in-frame depth check: in the normal top-down view the screen centre is always water or a ship, never sky.
+    // If the copied depth there reads as "sky" the copy is broken on this GPU even though the start-up test passed.
+    if (useD && !this.depthBroken && Cam.mode === 0 && Cam.pitch > 0.6 && ++this.dVerify === 45) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.dtFBO); gl.viewport(0, 0, 1, 1); gl.useProgram(this.pDRead.p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.dCopy); gl.uniform1i(this.pDRead.u.u_depth, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.dFrameVal = px[0];
+      if (px[1] > 127) {
+        if (!this.depthPre) { console.warn('in-frame depth copy reads as sky - switching to a depth pre-pass'); this.depthPre = true; this.resize(true); }
+        else { console.warn('depth pre-pass reads as sky - depth effects off'); this.depthBroken = true; this.dCopyOK = false; this.resize(true); }
+      }
+    }
     gl.bindVertexArray(null);
   },
 };
@@ -3285,7 +3317,7 @@ const G = {
   init(o) {
     UID = 1; if (typeof AI !== "undefined") { AI.t = 0; AI.goals = [null, null]; AI.goalT = 0; } this.visT = 0; this._cl = 0; this.wind = { a: rnd(0, TAU), to: null, next: rnd(130, 170), warned: false }; this.opts = o; this.plunder = []; this.decayWarned = false; this.pings = [null, null]; this.goldLog = [[0, 0, 0]]; this.mode = o.mode || 'arena';
     this.time = 0; this.units = []; this.players = []; this.projs = []; this.zones = []; this.over = false; this.winner = -1; this.teamKills = [0, 0]; this.hired = {};
-    this.lanesMode = false; this.scnUpdate = null; this.scnOnKill = null; this.scnCanShop = null; this.scnRespawn = null; this.boss = null; this.forts = []; this.ports = []; this.exp = null; this.me = null;
+    this.lanesMode = false; this.scn = null; this.scnUpdate = null; this.scnOnKill = null; this.scnCanShop = null; this.scnRespawn = null; this.boss = null; this.forts = []; this.ports = []; this.exp = null; this.me = null;
     this.lanesInfo = []; this.camps = []; this.structs = []; this.waveN = 0; this.nextWave = TEMPO.firstWave; this.events = {}; this.firstBlood = false; this.agentVision = [0, 0]; this.kills = [];
     this.lighthouses = (World.lighthouses || []).map(l => ({ x: l.x, z: l.z, team: -1, prog: [0, 0] }));
     this.diffMul = { easy: 0.75, normal: 1, hard: 1.18 }[o.diff || 'normal'];
@@ -6017,7 +6049,7 @@ const Main = {
   },
   toMenu(first) {
     if (Net.online || Net.mirror) Net.leave();
-    this.state = 'menu'; this.paused = false; this.endShown = false; UI.relicOpen = false; document.body.classList.remove('tutmode'); UI.tutPanel(false); $('#relic').classList.add('hidden');
+    this.state = 'menu'; this.pings = []; this.paused = false; this.endShown = false; UI.relicOpen = false; document.body.classList.remove('tutmode'); UI.tutPanel(false); $('#relic').classList.add('hidden');
     $('#endscr').classList.add('hidden'); $('#pause').classList.add('hidden'); UI.showHUD(false); UI.screen(null);
     $('#menu').classList.remove('hidden'); UI.refreshMenu();
     this.ensureWorld('arena');
@@ -6063,7 +6095,7 @@ const Main = {
     G.init(o); if (G.wind) Ocean.snapWind(G.wind.a);
     R.setEnv(o.weather); this.baseEnv = o.weather; this.envK = 0; this.envTo = null; R.fowOn = true; Snd.setStorm(o.weather === 'storm');
     this.fowVis.fill(0);
-    this.state = 'game'; this.camFollow = true; Cam.mode = 0; Cam.pitch = 0.82; this.camTilt = 0.82; Cam.dist = document.body.classList.contains('touch') ? 180 : 200; Cam.yaw = -PI / 2;
+    this.state = 'game'; this.pings = []; this.camFollow = true; Cam.mode = 0; Cam.pitch = 0.82; this.camTilt = 0.82; Cam.dist = document.body.classList.contains('touch') ? 180 : 200; Cam.yaw = -PI / 2;
     const u = G.me.unit; Cam.x = u.x; Cam.z = u.z;
     UI.showHUD(true); UI.toggleShop(o.mode !== 'tutorial'); UI.tutPanel(o.mode === 'tutorial'); document.body.classList.toggle('tutmode', o.mode === 'tutorial');
     if (o.mode === 'tutorial') { UI.tutShow({ i: 0, s: TUT.steps[0], stage: 0 }); this.pings.push({ x: G.scn.mark.x, z: G.scn.mark.z, t: 0, col: '#ffd25a' }); }
