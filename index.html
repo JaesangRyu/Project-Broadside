@@ -27,7 +27,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#03070d;color:var(--ink);font:14px/1.45 'Noto Sans KR',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 body{position:fixed;inset:0;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
-.screen .panel,#shopbody,#score,#loot-cards{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.screen .pb,.screen .panel,#shopbody,#score,#loot-cards{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button{font:inherit;color:inherit;cursor:pointer}
 canvas{display:block}
@@ -64,8 +64,22 @@ canvas{display:block}
 .mbig .ic{width:42px;height:42px;flex:none}
 .mbig b{display:block;font:700 18px 'Gowun Batang',serif}
 .mbig span{font-size:12.5px;color:var(--dim)}
-.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(14px + var(--sat)) 14px calc(14px + var(--sab));background:rgba(3,8,16,.55);z-index:20}
-.screen .panel{width:min(820px,100%);max-height:100%;overflow:auto;padding:20px 22px}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(18px + var(--sat)) 18px calc(18px + var(--sab));background:rgba(3,8,16,.72);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:20;animation:scrIn .18s ease-out}
+@keyframes scrIn{from{opacity:0}to{opacity:1}}
+.screen .panel{width:min(840px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;padding:0}
+.screen .panel.narrow{width:min(580px,100%)}
+.ph{position:relative;flex:none;padding:18px 62px 12px 24px;border-bottom:1px solid rgba(201,162,74,.24);background:linear-gradient(180deg,rgba(201,162,74,.1),rgba(201,162,74,0))}
+.ph .sub{margin:6px 0 0!important;font-size:13.5px;line-height:1.55}
+.ph .px{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(201,162,74,.5);background:rgba(8,16,28,.75);color:var(--parch);font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
+.ph .px:hover{filter:brightness(1.25)}
+.pb{flex:1 1 auto;min-height:0;overflow:auto;padding:6px 24px 18px;overscroll-behavior:contain}
+.screen .foot{flex:none;margin:0;padding:12px 24px calc(12px + var(--sab));border-top:1px solid rgba(201,162,74,.24);background:rgba(5,11,20,.78);align-items:center;flex-wrap:nowrap}
+.screen .foot .btn.gold{min-width:150px}
+.pb .field{margin:16px 0 0}.pb .field>label{font-size:12px;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.pb .field>label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(201,162,74,.35),rgba(201,162,74,0))}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.hsec .help-grid{margin-top:10px}
+@media(max-width:600px){.screen{padding:0}.screen .panel,.screen .panel.narrow{width:100%;height:100%;max-height:none;border-radius:0;border-left:0;border-right:0}.ph{padding:calc(14px + var(--sat)) 58px 10px 16px}.ph .px{top:calc(10px + var(--sat))}.pb{padding:4px 16px 16px}.screen .foot{padding:10px 16px calc(10px + var(--sab))}.screen .foot .btn{flex:1}.screen .foot .btn.gold{min-width:0}.screen .foot>span:empty{display:none}}
 .screen h2{margin:0 0 4px;font:700 26px 'Gowun Batang',serif;color:var(--parch)}
 .screen .sub{color:var(--dim);margin:0 0 14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -98,7 +112,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
   .mbig{padding:8px 12px;min-height:0}.mbig .ic{width:32px;height:32px}.mbig b{font-size:16px}.mbig span{font-size:11.5px}
   .mside .btn{min-height:38px;padding:6px 12px}
   .screen{padding:calc(6px + var(--sat)) calc(8px + var(--sar)) calc(6px + var(--sab)) calc(8px + var(--sal))}
-  .screen .panel{padding:12px 16px}.screen h2{font-size:21px}.field{margin:8px 0}
+  .screen .panel,.screen .panel.narrow{height:100%}.ph{padding:8px 56px 6px 16px}.ph .px{top:6px;width:36px;height:36px}.ph .sub{font-size:12px}.pb{padding:2px 16px 10px}.screen .foot{padding:6px 16px calc(6px + var(--sab))}.screen h2{font-size:21px}.pb .field{margin:8px 0 0}
 }
 @media(max-width:600px){#menu{justify-content:flex-end}#menu .brand{position:static;margin-bottom:auto}.mside{width:100%}}
 </style>
@@ -149,7 +163,8 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
 
 <div id="scr-help" class="screen hidden"><div class="panel">
   <h2>조작법 · 규칙</h2>
-  <div class="help-grid">
+  <div class="seg" id="help-tabs"><button class="chip" data-h="pc">PC 조작</button><button class="chip" data-h="touch">터치 조작</button><button class="chip" data-h="rules">전투 규칙</button></div>
+  <div class="hsec" data-h="pc"><div class="help-grid">
     <div><span class="kbd">우클릭</span>이동 / 적 클릭 시 집중 공격</div>
     <div><span class="kbd">Q</span><span class="kbd">W</span><span class="kbd">E</span><span class="kbd">R</span>함선 고유 스킬 — 누르고 조준, 떼면 발동 (R은 6레벨 궁극기)</div>
     <div><span class="kbd">D</span>갑판 능력 (해류 도약 갑판) <span class="kbd">S</span>정지</div>
@@ -157,9 +172,19 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
     <div><span class="kbd">B</span>귀환 (4.5초) <span class="kbd">P</span>상점 <span class="kbd">Tab</span>전황판</div>
     <div><span class="kbd">Space</span>내 함선으로 카메라 <span class="kbd">C</span>시점 전환(추적 → 근접 → 자유) <span class="kbd">Y</span>카메라 고정</div>
     <div><span class="kbd">방향키</span>·화면 가장자리: 카메라 이동 · <span class="kbd">휠</span>확대/축소 · <span class="kbd">Shift</span>+<span class="kbd">휠</span>카메라 기울이기(수평선까지)</div>
-    <div><span class="kbd">터치</span>왼쪽 아래 조이스틱: 이동 · 탭: 그 지점으로 이동 / 적 집중 공격 · 한 손가락 끌기: 화면 이동 · 두 손가락 벌리기: 확대 · 두 손가락 위아래로 끌기: 카메라 기울이기(위로 = 수평선) · [시점] 버튼: 추적 → 근접 → 자유 · 스킬 버튼 탭 후 지점 탭</div>
-  </div>
-  <p class="sub" style="margin-top:14px">· 무기는 사거리 안의 적에게 <b>360° 자동 사격</b>합니다. 배 방향은 신경 쓰지 않아도 됩니다.<br>
+  </div></div>
+  <div class="hsec hidden" data-h="touch"><div class="help-grid">
+    <div><span class="kbd">조이스틱</span>왼쪽 아래를 누르고 끌면 그 방향으로 항해</div>
+    <div><span class="kbd">탭</span>그 지점으로 이동 · 적을 탭하면 집중 공격</div>
+    <div><span class="kbd">스킬</span>스킬 버튼을 탭한 뒤 바다를 탭하면 그 지점에 발동</div>
+    <div><span class="kbd">길게 누르기</span>화면·미니맵을 길게 누르면 핑 휠(집결·공격·매복 주의·수비)</div>
+    <div><span class="kbd">한 손가락 끌기</span>화면 이동 · <span class="kbd">내 배</span>버튼으로 다시 따라가기</div>
+    <div><span class="kbd">두 손가락</span>벌리기/모으기: 확대·축소 · 위아래로 끌기: 카메라 기울이기(위로 = 수평선)</div>
+    <div><span class="kbd">시점</span>추적 → 근접(배 뒤 낮은 시점) → 자유</div>
+    <div><span class="kbd">1~4 · D · B</span>수리 키트·물약·부표·조명탄 · 도약 · 귀환</div>
+  </div></div>
+  <div class="hsec hidden" data-h="rules">
+  <p class="sub" style="margin-top:12px;line-height:1.75">· 무기는 사거리 안의 적에게 <b>360° 자동 사격</b>합니다. 배 방향은 신경 쓰지 않아도 됩니다.<br>
   · 같은 계열 무기 2·3·4개 장착 시 <b>전문화 보너스</b>(+10/20/30% 피해, 3개부터 고유 특성).<br>
   · 무기 6칸과 선체·돛·갑판·선장 4칸은 <b>함선을 갈아타도 그대로 승계</b>됩니다.<br>
   · 데미지: 포격(마법) — 선체 저항 적용 / 충각(물리) — 방어력 적용 / 일제 사격(고정) — 모두 무시.<br>
@@ -168,7 +193,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
   · <b>해무</b> 안의 함선은 45m 이내로 붙거나 같은 해무 안에 있어야 보입니다. 해무 안에서는 대포를 쏴도 위치가 드러나지 않습니다(날아오는 포탄은 보임). 항로 바로 옆 <b>매복 해무 6곳</b>(미니맵 점선 원)에서는 지나가는 배를 일방적으로 노릴 수 있습니다.<br>
   · 매복 대응: <b>정찰 부표</b>(110m 안의 해무를 밝힘) · <b>조명탄</b> · 아군 포대 사거리 안에서는 해무도 보입니다. <b>관측 등대</b>를 3초 점령하면 넓은 시야와 은신 감지를 얻습니다.<br>
   · 무기는 <b>함선 전용 / 건물 전용 / 전체</b>로 나뉩니다. 1차 → 2차 → 3차로 조합하세요(하위 재료를 갖고 있으면 그만큼 싸집니다).<br>
-  · 골드는 막타 없이 근처에만 있으면 나눠 받습니다. 중앙 해역의 크라켄·바다 거북, 고대 항해 일지, 요원/선장 구출, 무역 화물이 판도를 바꿉니다.</p>
+  · 골드는 막타 없이 근처에만 있으면 나눠 받습니다. 중앙 해역의 크라켄·바다 거북, 고대 항해 일지, 요원/선장 구출, 무역 화물이 판도를 바꿉니다.</p></div>
   <div class="foot"><span></span><button class="btn gold" data-back>확인</button></div>
 </div></div>
 
@@ -328,12 +353,19 @@ body.touch #dash .skg{display:none}
 #shop header{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(201,162,74,.3);flex-wrap:wrap}
 #shop header h3{margin:0;font:700 20px 'Gowun Batang',serif;color:var(--parch);margin-right:auto}
 #shop .tabs{display:flex;gap:4px;padding:8px 10px 6px;overflow-x:auto;overflow-y:hidden;flex:none}
-#shop .tabs button{white-space:nowrap}
+#shop .tabs button{white-space:nowrap;flex:none}#shop .tabs{scrollbar-width:none}#shop .tabs::-webkit-scrollbar{display:none}
 #shop .body{overflow:auto;padding:10px 12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
 .item{border:1px solid rgba(201,162,74,.28);background:rgba(10,20,34,.9);border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:4px}
 .item.rec{border-color:rgba(95,224,138,.6)}
 .item.owned{border-color:rgba(255,210,90,.8)}
 .item .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ihead{display:flex;gap:10px;align-items:center}.ihead>.wic{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}.ihx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tag.wt{display:inline-flex;align-items:center;gap:4px;padding:1px 6px 1px 1px;margin:2px 3px 2px 0}.tag.wt .wic{border-radius:3px}
+.wt-in{display:inline-flex;align-items:center;gap:3px;margin-right:6px;white-space:nowrap}.wt-in .wic{border-radius:3px}
+.wic{display:inline-block;vertical-align:middle;-webkit-user-drag:none;user-select:none}
+.tiph{display:flex;gap:8px;align-items:center;margin-bottom:4px}.tiph .wic{flex:none}
+.wbn{display:inline-flex;align-items:center;gap:5px}.wbn .wic{border-radius:4px}
+.slot.has-w{padding:0;border-color:transparent;background:#0c1828}.slot .wic.fill{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}.slot .cd{z-index:1}
 .item .hd b{font:700 15px 'Gowun Batang',serif;color:var(--parch)}
 .item .meta{font-size:11.5px;color:var(--dim)}
 .item .ds{font-size:12.5px}
@@ -343,6 +375,8 @@ body.touch #dash .skg{display:none}
 .tag.g{background:#2a5a3a;color:#bff5cf}.tag.y{background:#5a4a1a;color:#ffe9a8}
 #shop .loadout{flex:none;padding:6px 12px 10px;border-top:1px solid rgba(201,162,74,.3);display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}
 #shop .loadout .slot{cursor:pointer}
+.item.recrow{flex-direction:row;align-items:center;gap:10px}.item.recrow>b{flex:1}.item.recrow>.wic{flex:none}
+#shop .loadout .lo-l{margin-right:4px;flex:none}@media(max-width:600px){#shop .loadout .lo-l .meta{display:none}}
 @media(max-height:520px) and (orientation:landscape){
   html body #shop{top:calc(6px + var(--sat));max-height:calc(100% - 12px - var(--sat) - var(--sab));width:min(900px,calc(100% - 12px - var(--sal) - var(--sar)))}
   html body #shop header{padding:5px 10px}html body #shop header h3{font-size:16px}html body #shop header .btn{min-height:34px;padding:4px 12px}
@@ -5097,6 +5131,164 @@ const ICONS = {
 };
 function iconSVG(key, size = 26) { return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key] || ICONS.stop}</svg>`; }
 
+
+// ---- 16_wicons.js ----
+// ============================================================
+// Weapon icons — illustrated item art (64×64 SVG): shaded metal / wood / fire / ice / venom / lightning,
+// inked outlines, drop shadows and glows, on a family-tinted backdrop inside a tier frame
+// (bronze rivets = 1차, silver ornaments = 2차, gold + gems = 3차).
+// Each icon is its own SVG document (data URI) so gradient ids never collide; built once and cached.
+// ============================================================
+const WIC = (() => {
+  const INK = '#120b05';
+  const stops = a => a.map(([o, c, op]) => `<stop offset="${o}" stop-color="${c}"${op != null ? ` stop-opacity="${op}"` : ''}/>`).join('');
+  const LG = (id, a, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops(a)}</linearGradient>`;
+  const RG = (id, a, fx = 0.35, fy = 0.3, r = 0.65) => `<radialGradient id="${id}" cx="0.5" cy="0.5" r="${r}" fx="${fx}" fy="${fy}">${stops(a)}</radialGradient>`;
+  const cyl = c => [[0, c[0]], [0.2, c[1]], [0.4, c[2]], [0.47, c[3]], [0.6, c[4]], [1, c[5]]];
+  const METAL = {
+    iron: ['#1b1f25', '#454c56', '#8c95a1', '#eef3f8', '#636b76', '#1f232a'],
+    bronze: ['#381e08', '#8a5420', '#d49a52', '#fff1cc', '#a8692a', '#371d07'],
+    gold: ['#4a3104', '#a87c1e', '#e8c45c', '#fffbe0', '#c49a32', '#483004'],
+    steel: ['#18212b', '#4b5e72', '#9db3c8', '#f6fbff', '#6c8196', '#151d26'],
+    copper: ['#36140a', '#8e3f1c', '#d77a45', '#ffdcc0', '#a84d24', '#30120a'],
+    wood: ['#28160a', '#6b4120', '#9a6332', '#c08a50', '#7a4a22', '#2a1709'],
+    ebony: ['#0e0810', '#2e1d36', '#58406a', '#8f74a6', '#3e2a4c', '#100a14'],
+    bone: ['#55452e', '#b3a07c', '#e9ddbf', '#fffbf0', '#c4b08a', '#5a4830'],
+  };
+  const defs = fam => {
+    let d = '';
+    for (const k in METAL) d += LG('m-' + k, cyl(METAL[k]));
+    d += LG('mh-gold', cyl(METAL.gold), 1, 0) + LG('mh-silver', cyl(['#2a313a', '#77838f', '#c9d3dd', '#ffffff', '#8995a1', '#262c33']), 1, 0) + LG('mh-bronze', cyl(METAL.bronze), 1, 0);
+    d += RG('s-iron', [[0, '#f5f7fa'], [0.22, '#8b939e'], [0.7, '#353b43'], [1, '#0e1115']]);
+    d += RG('s-bronze', [[0, '#fff3d6'], [0.25, '#d69a50'], [0.7, '#7a4418'], [1, '#2a1406']]);
+    d += RG('s-gold', [[0, '#fffbe6'], [0.25, '#f0cc66'], [0.7, '#a07418'], [1, '#3e2904']]);
+    d += RG('s-copper', [[0, '#ffe6d2'], [0.25, '#e08a52'], [0.7, '#8a3a18'], [1, '#2c0f06']]);
+    d += RG('fire', [[0, '#fffbe6'], [0.25, '#ffe27a'], [0.55, '#ff9a2e'], [0.82, '#e0401a'], [1, '#7a1606']], 0.5, 0.55, 0.6);
+    d += LG('flameO', [[0, '#ff3d12'], [0.6, '#ff8a1e'], [1, '#ffc23a']]);
+    d += RG('ice', [[0, '#ffffff'], [0.3, '#c8f2ff'], [0.7, '#5fb8e8'], [1, '#1d5c94']], 0.38, 0.3);
+    d += LG('iceF', [[0, '#e9fbff'], [0.5, '#9fe0fb'], [1, '#3a8fcf']], 1, 1);
+    d += LG('iceD', [[0, '#7cc8ee'], [1, '#1f5f99']], 1, 1);
+    d += RG('venom', [[0, '#f4ffd0'], [0.3, '#b6f06a'], [0.75, '#4f9a22'], [1, '#1e4a0c']]);
+    d += RG('bolt', [[0, '#ffffff'], [0.35, '#efe6ff'], [1, '#9a7cff', 0]], 0.5, 0.5, 0.5);
+    d += RG('sun', [[0, '#fffdf0'], [0.35, '#fff0a0'], [0.75, '#ffbf3a'], [1, '#e07a10']], 0.45, 0.4);
+    d += RG('beam', [[0, '#ffffff'], [0.4, '#fff6c0'], [1, '#ffd36a', 0]], 0.5, 0.5, 0.5);
+    d += RG('ghost', [[0, '#f4efff'], [0.4, '#b8a8ff', 0.9], [1, '#5a44c8', 0.15]], 0.45, 0.35);
+    d += RG('gem', [[0, '#ffffff'], [0.3, fam], [1, '#000000']], 0.35, 0.3);
+    d += RG('cloud', [[0, '#9aa6b8'], [0.6, '#4a5468'], [1, '#232a38']], 0.4, 0.25);
+    d += RG('smoke', [[0, '#e6e2da', 0.9], [0.7, '#9a948a', 0.55], [1, '#6a645c', 0]], 0.5, 0.5, 0.5);
+    d += RG('stone', [[0, '#d8cbb0'], [0.6, '#9a8a6e'], [1, '#4e4434']], 0.35, 0.3);
+    d += RG('bg', [[0, fam, 0.55], [0.55, '#14233a', 0.95], [1, '#060c16']], 0.5, 0.42, 0.75);
+    d += `<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4"/><feOffset dx="1.2" dy="2" result="o"/><feFlood flood-color="#000" flood-opacity=".6"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    d += `<filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    d += `<filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>`;
+    return `<defs>${d}</defs>`;
+  };
+  const tr = (x, y, a = 0, s = 1) => `translate(${x} ${y})${a ? ` rotate(${a})` : ''}${s !== 1 ? ` scale(${s})` : ''}`;
+  const g = (t, inner, extra = '') => `<g transform="${t}"${extra}>${inner}</g>`;
+  // ---------- parts (local coordinates, then placed with tr) ----------
+  // cannon barrel along +x: length L, breech radius r; muzzle at x = L
+  const barrel = (L, r, m = 'iron', flare = 0.82) => {
+    const rm = r * flare, ball = m === 'iron' || m === 'steel' ? 's-iron' : 's-' + (m === 'gold' ? 'gold' : m === 'copper' ? 'copper' : 'bronze');
+    return `<path d="M0 ${-r} L${L} ${-rm} L${L} ${rm} L0 ${r} Z" fill="url(#m-${m})" stroke="${INK}" stroke-width="1.1"/>`
+      + `<circle cx="${-r * 0.62}" cy="0" r="${r * 0.55}" fill="url(#${ball})" stroke="${INK}" stroke-width="1"/>`
+      + `<rect x="-1" y="${-r * 1.12}" width="${r * 0.55}" height="${r * 2.24}" rx="1" fill="url(#m-${m})" stroke="${INK}" stroke-width="1"/>`
+      + [0.36, 0.68].map(f => `<rect x="${L * f}" y="${-(r - (r - rm) * f) * 1.1}" width="${r * 0.42}" height="${(r - (r - rm) * f) * 2.2}" rx=".8" fill="url(#m-${m})" stroke="${INK}" stroke-width=".9"/>`).join('')
+      + `<rect x="${L - r * 0.55}" y="${-rm * 1.16}" width="${r * 0.7}" height="${rm * 2.32}" rx="1.2" fill="url(#m-${m})" stroke="${INK}" stroke-width="1"/>`
+      + `<ellipse cx="${L + r * 0.15}" cy="0" rx="${rm * 0.34}" ry="${rm * 0.86}" fill="#0b0604" stroke="${INK}" stroke-width=".8"/>`
+      + `<path d="M${r * 0.6} ${-r * 0.5} L${L - r * 0.6} ${-rm * 0.5}" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>`;
+  };
+  const wheel = R => `<circle r="${R}" fill="url(#m-wood)" stroke="${INK}" stroke-width="1.2"/><circle r="${R * 0.72}" fill="#3a2210" stroke="${INK}" stroke-width=".8"/>`
+    + [0, 60, 120].map(a => `<rect x="${-R * 0.72}" y="-.9" width="${R * 1.44}" height="1.8" fill="#8a5a2b" stroke="${INK}" stroke-width=".5" transform="rotate(${a})"/>`).join('')
+    + `<circle r="${R * 0.28}" fill="url(#s-iron)" stroke="${INK}" stroke-width=".8"/><circle r="${R}" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="1"/>`;
+  const carriage = (w, h) => `<path d="M0 0 L${w} ${-h * 0.35} L${w} ${h * 0.25} L${w * 0.08} ${h} L0 ${h} Z" fill="url(#m-wood)" stroke="${INK}" stroke-width="1.1"/>`
+    + `<path d="M${w * 0.12} ${h * 0.35} L${w * 0.9} ${h * 0.05}M${w * 0.1} ${h * 0.7} L${w * 0.6} ${h * 0.5}" stroke="#2a170a" stroke-width=".8" opacity=".7"/>`;
+  const ball = (r, s = 's-iron') => `<circle r="${r}" fill="url(#${s})" stroke="${INK}" stroke-width="1"/><ellipse cx="${-r * 0.35}" cy="${-r * 0.4}" rx="${r * 0.28}" ry="${r * 0.18}" fill="#fff" opacity=".75" transform="rotate(-30 ${-r * 0.35} ${-r * 0.4})"/>`;
+  const flame = (s = 1, glow = true) => g(`scale(${s})`, `<path d="M0 0C-9-2-11-10-6-17C-5-13-3-12-2-13C-4-18-1-24 3-28C2-22 5-19 7-17C8-20 8-22 7-24C12-18 13-8 8-2C6 0 3 1 0 0Z" fill="url(#flameO)" stroke="#5a0e04" stroke-width=".9"/>`
+    + `<path d="M0-1C-6-2-7-8-3-12C-2-9 0-9 0-11C-1-14 1-18 3-20C3-15 6-13 6-9C7-11 7-12 7-13C9-9 8-4 5-1C3 0 2 0 0-1Z" fill="#ffc23a"/><path d="M0-2C-3-3-4-6-1-9C0-7 1-7 1-8C2-6 4-5 3-3C2-2 1-2 0-2Z" fill="#fff6d0"/>`, glow ? ' filter="url(#gl)"' : '');
+  const smoke = (r = 6) => `<g opacity=".85"><circle r="${r}" fill="url(#smoke)"/><circle cx="${r * 0.8}" cy="${-r * 0.5}" r="${r * 0.8}" fill="url(#smoke)"/><circle cx="${-r * 0.7}" cy="${-r * 0.4}" r="${r * 0.7}" fill="url(#smoke)"/></g>`;
+  const spark = (r = 2.4, c = '#fff6c8') => `<path d="M0 ${-r * 2}L${r * 0.45} ${-r * 0.45}L${r * 2} 0L${r * 0.45} ${r * 0.45}L0 ${r * 2}L${-r * 0.45} ${r * 0.45}L${-r * 2} 0L${-r * 0.45} ${-r * 0.45}Z" fill="${c}" filter="url(#gl)"/>`;
+  const shard = (s = 1, a = 0) => g(`rotate(${a}) scale(${s})`, `<path d="M0-15L5.5-3L3.5 11L-3 13L-5.5 0Z" fill="url(#iceF)" stroke="#0d2a44" stroke-width="1"/><path d="M0-15L-5.5 0L-3 13L0.5 1Z" fill="url(#iceD)" opacity=".9"/><path d="M0-15L0.5 1M5.5-3L0.5 1L3.5 11" stroke="#ffffff" stroke-opacity=".8" stroke-width=".8" fill="none"/>`);
+  const shaft = (L, w = 2.6, m = 'wood') => `<rect x="0" y="${-w / 2}" width="${L}" height="${w}" rx="${w / 2}" fill="url(#m-${m})" stroke="${INK}" stroke-width=".9"/>`;
+  const head = (s = 1, m = 'steel') => g(`scale(${s})`, `<path d="M0-5L11 0L0 5L2.5 0Z" fill="url(#m-${m})" stroke="${INK}" stroke-width="1"/><path d="M1.5-2.6L9 0" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/>`);
+  const fletch = (c1 = '#c23a2a', c2 = '#f0e6d0') => `<path d="M0 0L-7-5L-10-5L-5 0Z" fill="${c1}" stroke="${INK}" stroke-width=".8"/><path d="M0 0L-7 5L-10 5L-5 0Z" fill="${c2}" stroke="${INK}" stroke-width=".8"/><path d="M-3 -1.6L-8-4.4M-3 1.6L-8 4.4" stroke="${INK}" stroke-width=".4" opacity=".6"/>`;
+  const arrow = (L, hm = 'steel', c1, c2, sm = 'wood') => shaft(L, 2.4, sm) + g(`translate(${L} 0)`, head(1, hm)) + g('translate(3 0)', fletch(c1, c2));
+  const zig = (pts, w = 1) => {
+    const d = 'M' + pts.map(p => p.join(' ')).join('L');
+    return `<path d="${d}" stroke="#a88cff" stroke-width="${6 * w}" stroke-linejoin="round" stroke-linecap="round" fill="none" opacity=".55" filter="url(#bl)"/><path d="${d}" stroke="#d8ccff" stroke-width="${3 * w}" stroke-linejoin="round" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#fff" stroke-width="${1.3 * w}" stroke-linejoin="round" stroke-linecap="round" fill="none"/>`;
+  };
+  const cloud = (s = 1) => g(`scale(${s})`, `<g stroke="${INK}" stroke-width="1"><circle cx="-9" cy="2" r="7" fill="url(#cloud)"/><circle cx="9" cy="2" r="7.5" fill="url(#cloud)"/><circle cx="0" cy="-4" r="9" fill="url(#cloud)"/></g><rect x="-15" y="2" width="30" height="7" fill="url(#cloud)"/><path d="M-15 9H15" stroke="${INK}" stroke-width="1"/><path d="M-6-10a8 8 0 0 1 8-2" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" fill="none"/>`);
+  const gem = (r = 4, c) => `<path d="M0 ${-r}L${r * 0.9} ${-r * 0.2}L${r * 0.55} ${r}L${-r * 0.55} ${r}L${-r * 0.9} ${-r * 0.2}Z" fill="${c || 'url(#gem)'}" stroke="${INK}" stroke-width=".9"/><path d="M${-r * 0.9} ${-r * 0.2}H${r * 0.9}M0 ${-r}L${-r * 0.3} ${-r * 0.2}L0 ${r}L${r * 0.3} ${-r * 0.2}Z" stroke="#fff" stroke-opacity=".55" stroke-width=".6" fill="none"/>`;
+  const sunDisc = (r = 9, rays = 12) => `<g filter="url(#gl)">${Array.from({ length: rays }, (_, i) => `<path d="M0 ${-r * 1.25}L${r * 0.18} ${-r * 1.75}L${-r * 0.18} ${-r * 1.75}Z" fill="#ffd36a" transform="rotate(${i * 360 / rays})"/>`).join('')}<circle r="${r}" fill="url(#sun)" stroke="#8a4a06" stroke-width="1"/></g>`;
+  const skull = (s = 1, fill = '#efe6d2') => g(`scale(${s})`, `<path d="M0-9C-6-9-9-5-9 0C-9 3-7 5-6 6V9H6V6C7 5 9 3 9 0C9-5 6-9 0-9Z" fill="${fill}" stroke="${INK}" stroke-width="1"/><ellipse cx="-3.4" cy="0" rx="2.4" ry="2.8" fill="${INK}"/><ellipse cx="3.4" cy="0" rx="2.4" ry="2.8" fill="${INK}"/><path d="M0 3L-1 5.4H1Z" fill="${INK}"/><path d="M-3 9V7M0 9V7M3 9V7" stroke="${INK}" stroke-width=".8"/><path d="M-5-6a7 7 0 0 1 5-2" stroke="#fff" stroke-opacity=".7" stroke-width="1" fill="none"/>`);
+  const coin = (r = 12) => `<circle r="${r}" fill="url(#s-gold)" stroke="${INK}" stroke-width="1.2"/><circle r="${r * 0.8}" fill="none" stroke="#8a5e0e" stroke-width="1.2"/><circle r="${r * 0.8}" fill="none" stroke="#fff3b8" stroke-opacity=".6" stroke-width=".6" transform="translate(-.5 -.5)"/>`;
+  const crown = (s = 1) => g(`scale(${s})`, `<path d="M-12 6L-14-8L-6-1L0-11L6-1L14-8L12 6Z" fill="url(#m-gold)" stroke="${INK}" stroke-width="1.1"/><rect x="-12.5" y="5" width="25" height="5" rx="1.2" fill="url(#m-gold)" stroke="${INK}" stroke-width="1"/>` + [[-14, -8], [0, -11], [14, -8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9" fill="url(#s-gold)" stroke="${INK}" stroke-width=".7"/>`).join('') + g('translate(0 7.5)', gem(2.2, '#d42a3a')) + g('translate(-7 7.5)', gem(1.6, '#3a8ad4')) + g('translate(7 7.5)', gem(1.6, '#3a8ad4')));
+  const bricks = (w, h, rows = 4) => { let o = `<rect width="${w}" height="${h}" fill="url(#stone)" stroke="${INK}" stroke-width="1"/>`; const rh = h / rows; for (let r = 1; r < rows; r++) o += `<path d="M0 ${r * rh}H${w}" stroke="${INK}" stroke-width=".8" opacity=".8"/>`; for (let r = 0; r < rows; r++) for (let x = (r % 2 ? w / 4 : w / 2); x < w; x += w / 2) o += `<path d="M${x} ${r * rh}V${(r + 1) * rh}" stroke="${INK}" stroke-width=".8" opacity=".8"/>`; return o; };
+  const drop = (s = 1, f = 'url(#venom)') => g(`scale(${s})`, `<path d="M0-6C2-3 4-1 4 1.5A4 4 0 0 1-4 1.5C-4-1-2-3 0-6Z" fill="${f}" stroke="#163a08" stroke-width=".9"/><ellipse cx="-1.4" cy="0" rx=".9" ry="1.4" fill="#fff" opacity=".7"/>`);
+  const ground = (y = 54, w = 22) => `<ellipse cx="32" cy="${y}" rx="${w}" ry="3.6" fill="#000" opacity=".45" filter="url(#bl)"/>`;
+  const halo = (x, y, r, c, o = 0.55) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}" filter="url(#bl)"/>`;
+  const S = (inner) => `<g filter="url(#sh)">${inner}</g>`;
+  // ---------- the 32 illustrations ----------
+  const ART = {
+    iron: () => ground() + S(g(tr(14, 40), carriage(30, 10)) + g(tr(12, 36, -20), barrel(34, 6.2, 'iron')) + g(tr(22, 47), wheel(7))) + g(tr(48, 15), smoke(4.5)) + S(g(tr(48, 50), ball(4.2)) + g(tr(55, 52), ball(3.4))),
+    chain: () => `<path d="M8 50Q24 30 56 14" stroke="#fff" stroke-opacity=".25" stroke-width="5" fill="none" stroke-linecap="round"/>` + S(g(tr(14, 47), ball(7.5)) + g(tr(50, 17), ball(7.5)) + [0, 1, 2, 3, 4].map(i => { const x = 20 + i * 5.6, y = 42 - i * 4.9; return `<ellipse cx="${x}" cy="${y}" rx="3.8" ry="2.2" fill="none" stroke="url(#m-steel)" stroke-width="2.4" transform="rotate(${i % 2 ? 48 : -42} ${x} ${y})"/><ellipse cx="${x}" cy="${y}" rx="3.8" ry="2.2" fill="none" stroke="${INK}" stroke-width=".6" transform="rotate(${i % 2 ? 48 : -42} ${x} ${y})"/>`; }).join('')) + `<path d="M40 52l6-3 5 4 4-2" stroke="#e8dcc0" stroke-width="2" fill="none" opacity=".7"/>`,
+    sulfur: () => ground(56, 18) + S(g(tr(6, 46, -24), barrel(26, 5.4, 'bronze'))) + `<path d="M34 34C40 30 46 26 52 26" stroke="#ffb43a" stroke-width="9" stroke-linecap="round" opacity=".35" filter="url(#bl)"/>` + g(tr(34, 31, 60, 0.95), flame(1)) + halo(46, 24, 10, '#ff8a2e', 0.6) + S(g(tr(46, 24), ball(7, 's-bronze'))) + g(tr(46, 24), `<circle r="7" fill="url(#fire)" opacity=".55"/>`) + g(tr(54, 40), smoke(4)) + `<g opacity=".8">${g(tr(56, 30), spark(1.2, '#ffe27a'))}${g(tr(40, 16), spark(1, '#ffe27a'))}</g>`,
+    frost: () => ground(56, 18) + S(g(tr(6, 44, -22), barrel(28, 5.6, 'steel'))) + halo(45, 24, 12, '#7fd4ff', 0.6) + S(g(tr(45, 24), `<circle r="9" fill="url(#ice)" stroke="#0d2a44" stroke-width="1"/>` + [0, 60, 120].map(a => `<path d="M0-7V7M-2-5L0-7L2-5M-2 5L0 7L2 5" stroke="#fff" stroke-width="1.2" fill="none" transform="rotate(${a})" opacity=".85"/>`).join(''))) + g(tr(33, 26), shard(0.55, -60)) + g(tr(37, 34), shard(0.45, -100)) + g(tr(56, 12), spark(1.3, '#e9fbff')) + g(tr(56, 34), spark(1, '#e9fbff')),
+    ballista: () => ground() + S(g(tr(32, 46), `<rect x="-4" y="-2" width="8" height="10" fill="url(#m-wood)" stroke="${INK}" stroke-width="1"/><rect x="-11" y="7" width="22" height="4" rx="1" fill="url(#m-wood)" stroke="${INK}" stroke-width="1"/>`) + g(tr(32, 34, -30), `<path d="M-2 -20C8-14 10 14-2 20" stroke="url(#mh-bronze)" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M-2 -20C8-14 10 14-2 20" stroke="${INK}" stroke-width="5.6" fill="none" stroke-linecap="round" opacity=".0"/><path d="M-2-20L-10 0L-2 20" stroke="#e8dcc0" stroke-width="1" fill="none"/><rect x="-12" y="-2.5" width="22" height="5" rx="1" fill="url(#m-wood)" stroke="${INK}" stroke-width="1"/>` + g('translate(-10 0)', arrow(30, 'steel', '#3a7a22', '#d8e8c0')) + g('translate(23 0)', `<path d="M0-5L11 0L0 5L2.5 0Z" fill="url(#venom)" stroke="#163a08" stroke-width="1"/>`))) + g(tr(52, 20), drop(0.9)) + g(tr(56, 28), drop(0.6)),
+    gatling: () => ground(55, 20) + S(g(tr(30, 46), carriage(22, 7)) + g(tr(10, 36, -14), `<rect x="0" y="-9" width="10" height="18" rx="3" fill="url(#m-bronze)" stroke="${INK}" stroke-width="1.1"/>` + [-6, -2, 2, 6].map((y, i) => `<rect x="9" y="${y - 2.1}" width="${34 - Math.abs(y) * 0.6}" height="4.2" rx="1.6" fill="url(#m-iron)" stroke="${INK}" stroke-width=".9"/>`).join('') + `<rect x="28" y="-10" width="4" height="20" rx="1.2" fill="url(#m-bronze)" stroke="${INK}" stroke-width="1"/><circle cx="-2" cy="9" r="2" fill="url(#s-bronze)" stroke="${INK}" stroke-width=".8"/><path d="M-2 9L-7 14" stroke="url(#m-wood)" stroke-width="2.4" stroke-linecap="round"/>`)) + g(tr(50, 22), spark(2.6, '#ffe27a')) + g(tr(54, 30), spark(1.8, '#ffe27a')) + `<g fill="#ffd36a" opacity=".8"><circle cx="58" cy="17" r="1.1"/><circle cx="58" cy="25" r="1"/><circle cx="60" cy="33" r=".9"/></g>`,
+    rod: () => ground(56, 14) + zig([[40, 2], [34, 11], [40, 12], [33, 22]], 1) + halo(30, 20, 9, '#b69cff', 0.6) + S(`<rect x="28.6" y="24" width="3.6" height="28" rx="1.4" fill="url(#m-iron)" stroke="${INK}" stroke-width="1"/>` + [30, 35, 40].map(y => `<ellipse cx="30.4" cy="${y}" rx="5" ry="1.8" fill="none" stroke="url(#m-copper)" stroke-width="2.2"/>`).join('') + g(tr(30.4, 21), ball(5, 's-copper')) + g(tr(22, 50), `<path d="M0 0H17L14 6H3Z" fill="url(#m-wood)" stroke="${INK}" stroke-width="1"/>`)) + g(tr(20, 14), spark(1.5, '#e6dcff')) + g(tr(44, 22), spark(1.2, '#e6dcff')),
+    mirror: () => ground(56, 14) + `<path d="M24 14L52 30L24 46Z" fill="url(#beam)" opacity=".75"/>` + `<path d="M24 22L52 30M24 30H52M24 38L52 30" stroke="#fff6c0" stroke-width="1" opacity=".8"/>` + halo(52, 30, 6, '#fff1a8', 0.9) + S(g(tr(18, 30), `<path d="M6-20C-6-12-6 12 6 20L2 20C-10 12-10-12 2-20Z" fill="url(#m-bronze)" stroke="${INK}" stroke-width="1.1"/><path d="M6-20C-3-12-3 12 6 20" stroke="#fff8d8" stroke-width="2" fill="none" opacity=".8"/>`) + `<path d="M14 50V40M10 54H20" stroke="url(#m-wood)" stroke-width="3" stroke-linecap="round"/>`) + g(tr(52, 30), spark(2.4, '#ffffff')),
+    mortar: () => `<path d="M30 30C34 10 46 6 54 14" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="3 3" fill="none"/>` + ground(56, 18) + S(g(tr(14, 44), `<path d="M0 0H28L25 10H3Z" fill="url(#m-wood)" stroke="${INK}" stroke-width="1.1"/>`) + g(tr(28, 42, -62), barrel(16, 8.5, 'bronze', 1.05)) + g(tr(54, 14), ball(4.4))) + g(tr(56, 10), spark(1.3, '#ffe27a')),
+    flare: () => ground(57, 14) + `<path d="M30 50C31 38 34 26 38 16" stroke="#ff6ad5" stroke-width="3" opacity=".45" filter="url(#bl)" fill="none"/><path d="M30 50C31 38 34 26 38 16" stroke="#ffd0f0" stroke-width="1.2" stroke-dasharray="2 3" fill="none"/>` + halo(39, 13, 12, '#ff9ae0', 0.7) + g(tr(39, 13), `<circle r="5" fill="#fff" filter="url(#gl)"/>` + spark(3.6, '#fff0fb')) + S(g(tr(24, 46, -12), `<rect x="0" y="-4" width="14" height="8" rx="2" fill="url(#m-copper)" stroke="${INK}" stroke-width="1"/><rect x="12" y="-4.6" width="3" height="9.2" rx="1" fill="url(#m-bronze)" stroke="${INK}" stroke-width=".9"/>`) + `<path d="M22 54H38" stroke="url(#m-wood)" stroke-width="3" stroke-linecap="round"/>`) + `<g fill="#ffd0f0">${[[46, 24, 1.1], [30, 22, 0.9], [48, 8, 0.8], [28, 10, 0.9]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`,
+    silent: () => halo(32, 32, 16, '#6a4ad8', 0.45) + `<path d="M8 48C14 44 18 46 24 42M40 52C46 50 50 52 56 48" stroke="#9d8cff" stroke-width="2" opacity=".5" fill="none" stroke-linecap="round"/>` + ground(56, 16) + S(g(tr(32, 36, -40), `<path d="M-2-18C9-12 9 12-2 18" stroke="url(#m-ebony)" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-2-18L-8 0L-2 18" stroke="#c8bce8" stroke-width=".9" fill="none"/><rect x="-18" y="-3" width="26" height="6" rx="1.5" fill="url(#m-ebony)" stroke="${INK}" stroke-width="1"/><rect x="-16" y="3" width="5" height="9" rx="1.5" fill="url(#m-ebony)" stroke="${INK}" stroke-width="1" transform="rotate(12 -16 3)"/>` + g('translate(-8 0)', arrow(24, 'steel', '#2a2040', '#6a5a8a', 'ebony')))),
+    bounty: () => halo(32, 30, 18, '#ff6fae', 0.4) + ground(56, 16) + S(g(tr(14, 38, -28), barrel(20, 4.6, 'iron')) + g(tr(36, 32), coin(15) + skull(1.05, '#f4ecd8') + `<path d="M-15 9C-10 14 10 14 15 9L13 15C8 18-8 18-13 15Z" fill="#b0182a" stroke="${INK}" stroke-width=".9"/>`)) + g(tr(52, 12), spark(1.8, '#fff3b8')),
+    twin: () => ground(56, 22) + S(g(tr(14, 42), carriage(32, 10)) + g(tr(10, 28, -14), barrel(34, 5.4, 'iron')) + g(tr(12, 39, -14), barrel(34, 5.4, 'iron')) + g(tr(24, 49), wheel(6.5))) + g(tr(50, 18), spark(2.4, '#ffe27a')) + g(tr(52, 30), spark(2, '#ffe27a')) + g(tr(58, 14), smoke(3.2)),
+    ripper: () => ground(56, 18) + S(g(tr(8, 42, -14), `<path d="M0-5L20-6L28-11L28 11L20 6L0 5Z" fill="url(#m-bronze)" stroke="${INK}" stroke-width="1.1"/><ellipse cx="28" cy="0" rx="2.2" ry="10" fill="#0b0604"/><rect x="-6" y="-4" width="8" height="8" rx="2" fill="url(#m-wood)" stroke="${INK}" stroke-width="1"/>`)) + `<g>${[[44, 22, 2.4], [48, 30, 2.2], [42, 36, 2], [52, 18, 1.8], [54, 36, 1.8], [50, 26, 1.6]].map(([x, y, r]) => g(tr(x, y), ball(r))).join('')}</g>` + `<path d="M46 46L52 50L50 56L56 58M40 50L44 56" stroke="#e8dcc0" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M44 42L58 46L54 60L42 56Z" fill="#e8dcc0" opacity=".35"/>`,
+    greek: () => `<path d="M30 30C40 18 50 16 60 20C52 22 50 28 54 34C46 32 40 38 30 34Z" fill="url(#fire)" filter="url(#gl)" opacity=".95"/>` + g(tr(46, 26, 70, 0.9), flame(1)) + g(tr(36, 30, 80, 0.7), flame(1)) + ground(56, 18) + S(g(tr(6, 44, -26), `<path d="M0-6L22-4L30-7L30 7L22 4L0 6Z" fill="url(#m-bronze)" stroke="${INK}" stroke-width="1.1"/><circle cx="8" cy="0" r="2" fill="url(#s-gold)"/><circle cx="15" cy="0" r="2" fill="url(#s-gold)"/>`) + g(tr(10, 50), `<path d="M-6 0C-6-6 6-6 6 0L4 6H-4Z" fill="url(#m-copper)" stroke="${INK}" stroke-width="1"/>`)),
+    harpoon: () => ground(56, 18) + S(g(tr(6, 46, -30), barrel(18, 5, 'steel')) + g(tr(20, 38, -30), shaft(26, 2.6, 'wood') + `<path d="M24-4L38 0L24 4L27 0Z" fill="url(#iceF)" stroke="#0d2a44" stroke-width="1"/><path d="M27-5L23-9M27 5L23 9" stroke="url(#m-steel)" stroke-width="2.4" stroke-linecap="round"/>`)) + `<path d="M8 50C14 56 22 50 18 44C16 40 22 38 26 40" stroke="#c8b48a" stroke-width="1.6" fill="none"/>` + halo(50, 18, 8, '#9fe0fb', 0.7) + g(tr(52, 16), shard(0.5, 40)) + g(tr(46, 12), shard(0.35, -20)) + g(tr(56, 26), spark(1.3, '#e9fbff')),
+    dragon: () => halo(30, 34, 16, '#8fd16a', 0.35) + ground(56, 22) + S(g(tr(8, 50, -38), `<path d="M0-2.4H44V2.4H0Z" fill="url(#m-bone)" stroke="${INK}" stroke-width="1"/>` + [6, 12, 18, 24, 30, 36].map(x => `<path d="M${x}-2L${x + 2}-7L${x + 4}-2Z" fill="url(#m-bone)" stroke="${INK}" stroke-width=".8"/><circle cx="${x + 2}" cy="0" r="1.2" fill="#8a7a5a"/>`).join('') + `<path d="M44-6C50-4 54-1 58 0C54 1 50 4 44 6C46 2 46-2 44-6Z" fill="url(#m-bone)" stroke="${INK}" stroke-width="1"/><path d="M48-2L54 0L48 2" stroke="#4f9a22" stroke-width="1.4" fill="none"/>` + g('translate(0 0)', fletch('#2a5a1a', '#8fd16a')))) + g(tr(46, 22), drop(0.9)) + g(tr(52, 30), drop(0.7)) + g(tr(40, 30), drop(0.55)),
+    tempest: () => zig([[22, 29], [17, 38], [24, 38], [18, 52]], 1) + zig([[40, 29], [36, 37], [42, 38], [38, 49]], 0.85) + S(g(tr(31, 23), cloud(1.1))) + g(tr(14, 50), spark(1.4, '#e6dcff')) + g(tr(44, 48), spark(1.2, '#e6dcff')) + `<path d="M50 40L54 52M56 36L60 46M8 34L10 44" stroke="#9ab8d8" stroke-width="1.2" opacity=".6"/>`,
+    relic: () => `<path d="M32 26L58 12L58 40Z" fill="url(#beam)" opacity=".7"/>` + halo(32, 26, 13, '#fff1a8', 0.7) + ground(57, 14) + S(g(tr(32, 40), `<path d="M-12 14L-9 2H9L12 14Z" fill="url(#m-gold)" stroke="${INK}" stroke-width="1.1"/><path d="M-9 2C-9-10 9-10 9 2" fill="none" stroke="url(#mh-gold)" stroke-width="3.2"/><path d="M-9 2C-9-10 9-10 9 2" fill="none" stroke="${INK}" stroke-width=".8"/><circle cx="-6" cy="9" r="1.4" fill="#d42a3a"/><circle cx="6" cy="9" r="1.4" fill="#3a8ad4"/>`) + g(tr(32, 28), `<g filter="url(#gl)">${gem(7.5, 'url(#sun)')}</g>`)) + g(tr(32, 20), spark(2.2, '#ffffff')) + g(tr(50, 22), spark(1.3, '#fff6c0')),
+    breach: () => ground(56, 24) + S(g(tr(40, 10), bricks(20, 42, 5)) + `<path d="M44 24L48 30L44 34L50 40" stroke="${INK}" stroke-width="1.4" fill="none"/>` + g(tr(4, 33, 0), `<rect x="0" y="-5" width="30" height="10" rx="5" fill="url(#m-wood)" stroke="${INK}" stroke-width="1.1"/><rect x="8" y="-6" width="3" height="12" fill="url(#m-iron)" stroke="${INK}" stroke-width=".8"/><rect x="18" y="-6" width="3" height="12" fill="url(#m-iron)" stroke="${INK}" stroke-width=".8"/><path d="M30-7L38-4L38 4L30 7Z" fill="url(#m-iron)" stroke="${INK}" stroke-width="1.1"/>`)) + g(tr(39, 33), spark(3, '#ffe27a')) + `<g fill="url(#stone)" stroke="${INK}" stroke-width=".7"><rect x="34" y="44" width="4" height="3" transform="rotate(20 34 44)"/><rect x="30" y="20" width="3" height="3" transform="rotate(-15 30 20)"/><rect x="36" y="16" width="3.4" height="2.6"/></g>`,
+    observe: () => `<path d="M26 30C30 14 42 10 50 16" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/>` + ground(56, 18) + S(g(tr(10, 46), `<path d="M0 0H24L21 9H3Z" fill="url(#m-wood)" stroke="${INK}" stroke-width="1.1"/>`) + g(tr(22, 44, -60), barrel(14, 7.5, 'bronze', 1.05)) + g(tr(34, 12, 12), `<rect x="0" y="-3.4" width="10" height="6.8" rx="1" fill="url(#m-bronze)" stroke="${INK}" stroke-width="1"/><rect x="9" y="-4.4" width="10" height="8.8" rx="1" fill="url(#m-gold)" stroke="${INK}" stroke-width="1"/><rect x="18" y="-5.4" width="5" height="10.8" rx="1.2" fill="url(#m-bronze)" stroke="${INK}" stroke-width="1"/><ellipse cx="23" cy="0" rx="1.6" ry="4.4" fill="#bfe6ff" stroke="${INK}" stroke-width=".8"/>`)) + g(tr(58, 17), spark(1.8, '#bfe6ff')) + halo(50, 30, 10, '#ffd36a', 0.25),
+    longbow: () => g(tr(44, 14), `<circle r="10" fill="#e8e0ff" opacity=".9" filter="url(#gl)"/><circle cx="4" cy="-3" r="9" fill="#14233a"/>`) + halo(28, 34, 14, '#6a4ad8', 0.4) + ground(57, 14) + S(g(tr(26, 32, -45), `<path d="M0-26C14-16 14 16 0 26" stroke="url(#m-ebony)" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M0-26L0 26" stroke="#d8ccff" stroke-width=".9"/><rect x="5" y="-3" width="5" height="6" rx="1" fill="#6a4a2a" stroke="${INK}" stroke-width=".8"/>` + g('translate(-6 0)', arrow(38, 'steel', '#3a2a5a', '#9d8cff', 'ebony')))) + `<path d="M6 46C12 42 16 44 22 40" stroke="#9d8cff" stroke-width="1.8" opacity=".5" fill="none"/>`,
+    venom: () => halo(36, 30, 14, '#8fd16a', 0.35) + ground(56, 18) + S(g(tr(8, 50, -42), `<rect x="0" y="-2" width="30" height="4" rx="2" fill="url(#m-ebony)" stroke="${INK}" stroke-width="1"/>` + g('translate(30 0)', `<path d="M0-3.6L14 0L0 3.6Z" fill="url(#m-steel)" stroke="${INK}" stroke-width="1"/><path d="M2-1.6L12 0" stroke="#b6f06a" stroke-width="1.2"/>`) + g('translate(4 0)', fletch('#4f9a22', '#c8f0a0')))) + S(g(tr(46, 40), `<path d="M-5-6H5V-2C9 0 10 4 10 7A10 10 0 0 1-10 7C-10 4-9 0-5-2Z" fill="url(#venom)" stroke="#163a08" stroke-width="1"/><rect x="-5.6" y="-10" width="11.2" height="4.4" rx="1" fill="url(#m-bronze)" stroke="${INK}" stroke-width=".9"/><ellipse cx="-4" cy="4" rx="2" ry="3" fill="#fff" opacity=".55"/>`)) + g(tr(40, 22), drop(0.75)),
+    eclipse: () => g(tr(34, 22), `<circle r="15" fill="#ffd36a" opacity=".85" filter="url(#bl)"/><circle r="12" fill="#ffefa8" filter="url(#gl)"/><circle cx="2" cy="-1" r="11.5" fill="#0a1020" stroke="#3a2a10" stroke-width=".8"/>`) + ground(57, 16) + S(g(tr(22, 44), coin(11) + `<path d="M-5-4A6 6 0 1 0 4 5 5 5 0 0 1-5-4Z" fill="#7a5408" opacity=".85"/>`) + g(tr(42, 46, -30), barrel(14, 3.6, 'iron'))) + g(tr(50, 12), spark(1.6, '#fff3b8')),
+    grand: () => ground(58, 26) + S(`<path d="M4 10C16 8 26 9 30 12L30 56C22 58 12 58 4 56Z" fill="url(#m-wood)" stroke="${INK}" stroke-width="1.1"/>` + [16, 30, 44].map(y => `<rect x="22" y="${y - 6}" width="8" height="12" rx="1.5" fill="#1a0e06" stroke="${INK}" stroke-width=".8"/><path d="M4 ${y + 7}H30" stroke="#2a170a" stroke-width="1.6"/>`).join('') + [16, 30, 44].map(y => g(tr(24, y, -4), barrel(22, 4.4, 'iron'))).join('')) + [16, 30, 44].map(y => g(tr(53, y - 2), spark(2.6, '#ffe27a'))).join('') + g(tr(58, 8), smoke(3.6)),
+    hellfire: () => `<path d="M2 56C6 34 22 14 42 12C54 11 62 18 62 26C56 20 46 20 42 28C50 28 54 34 52 40C46 34 36 34 32 44C28 52 18 56 2 56Z" fill="url(#fire)" stroke="#5a0e04" stroke-width="1.1" filter="url(#gl)"/>` + `<path d="M14 50C20 34 30 24 44 20" stroke="#fff6d0" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/>` + g(tr(20, 36, -20, 0.7), flame(1)) + g(tr(34, 22, -10, 0.6), flame(1)) + g(tr(48, 16, 10, 0.5), flame(1)) + `<path d="M2 58C14 54 26 58 38 54S56 56 62 54V62H2Z" fill="#1d4a7a" opacity=".85"/>` + [[56, 34], [10, 24], [26, 14]].map(([x, y]) => g(tr(x, y), spark(1.4, '#ffe27a'))).join(''),
+    zero: () => halo(32, 30, 18, '#7fd4ff', 0.55) + `<circle cx="32" cy="30" r="18" fill="none" stroke="#e9fbff" stroke-width="1" stroke-dasharray="2 4" opacity=".8"/>` + S(g(tr(10, 54, -45), shaft(40, 3, 'steel') + g('translate(40 0) rotate(90)', shard(1.15, 0)) + `<path d="M36-6L32-11M36 6L32 11" stroke="url(#m-steel)" stroke-width="2.6" stroke-linecap="round"/>`)) + g(tr(18, 20), shard(0.5, -50)) + g(tr(46, 46), shard(0.45, 130)) + [[50, 10], [12, 40], [54, 30]].map(([x, y]) => g(tr(x, y), spark(1.6, '#e9fbff'))).join(''),
+    spire: () => zig([[34, 0], [28, 7], [35, 9], [31, 15]], 1.1) + halo(32, 17, 9, '#b69cff', 0.8) + ground(58, 16) + S(`<path d="M24 58L28 26H36L40 58Z" fill="url(#stone)" stroke="${INK}" stroke-width="1.1"/><path d="M26 40H38M25 50H39M32 26V58" stroke="${INK}" stroke-width=".8" opacity=".7"/><path d="M27 26L32 18L37 26Z" fill="url(#m-copper)" stroke="${INK}" stroke-width="1"/>` + g(tr(32, 17), `<circle r="4.6" fill="url(#bolt)" filter="url(#gl)"/>`)) + zig([[37, 20], [46, 26], [42, 30], [52, 40]], 0.7) + zig([[27, 20], [18, 28], [22, 31], [12, 38]], 0.7),
+    sunspear: () => g(tr(42, 20), sunDisc(9, 14)) + ground(58, 18) + S(g(tr(6, 58, -45), shaft(46, 3, 'gold') + g('translate(46 0)', `<path d="M0-5L16 0L0 5L3 0Z" fill="url(#m-gold)" stroke="${INK}" stroke-width="1"/><path d="M2-2.4L13 0" stroke="#fff" stroke-width=".8"/>`) + `<rect x="40" y="-4" width="4" height="8" rx="1" fill="url(#m-gold)" stroke="${INK}" stroke-width=".8"/>` + g('translate(42 0)', gem(1.8, '#d42a3a')))) + `<path d="M22 44L58 8" stroke="#fff6c0" stroke-width="5" opacity=".35" filter="url(#bl)"/>`,
+    wallbreaker: () => S(g(tr(30, 12), bricks(30, 40, 5))) + `<path d="M30 12L36 20L32 28L40 34L34 44L30 52Z" fill="#0d1a2c"/>` + halo(32, 30, 11, '#ff9a2e', 0.75) + g(tr(32, 30), `<circle r="8" fill="url(#fire)" filter="url(#gl)"/>` + spark(4, '#fff6d0')) + `<g fill="url(#stone)" stroke="${INK}" stroke-width=".7">${[[22, 14, 15], [20, 42, -20], [44, 8, 30], [14, 30, 0], [46, 52, -10]].map(([x, y, a]) => `<rect x="${x}" y="${y}" width="4.6" height="3.4" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>` + ground(58, 20) + S(g(tr(4, 52, -16), barrel(18, 5.6, 'iron'))),
+    arbalest: () => halo(32, 28, 18, '#9d8cff', 0.55) + g(tr(32, 22), `<path d="M0-14C-9-14-13-7-13 0V14L-9 11L-5 14L-1 11L3 14L7 11L11 14L13 12V0C13-7 9-14 0-14Z" fill="url(#ghost)" opacity=".85"/><ellipse cx="-5" cy="-2" rx="2.6" ry="3.4" fill="#1a1040"/><ellipse cx="5" cy="-2" rx="2.6" ry="3.4" fill="#1a1040"/><circle cx="-5" cy="-2" r=".9" fill="#c8f0ff"/><circle cx="5" cy="-2" r=".9" fill="#c8f0ff"/>`) + S(g(tr(32, 46, 0), `<path d="M-20 0C-12-8 12-8 20 0" stroke="url(#m-ebony)" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M-20 0L0 5L20 0" stroke="#d8ccff" stroke-width=".9" fill="none"/><rect x="-2.6" y="-6" width="5.2" height="16" rx="1.4" fill="url(#m-ebony)" stroke="${INK}" stroke-width="1"/>` + g('translate(0 6) rotate(-90)', arrow(18, 'steel', '#2a2040', '#c8bce8', 'ebony')))) + `<circle cx="32" cy="22" r="20" fill="none" stroke="#c8f0ff" stroke-width=".8" opacity=".5"/><path d="M32 0V6M32 38V44M10 22H16M48 22H54" stroke="#c8f0ff" stroke-width="1" opacity=".6"/>`,
+    kingslayer: () => halo(30, 36, 16, '#ff6fae', 0.35) + ground(57, 18) + S(g(tr(30, 38, -8), crown(1.2))) + S(g(tr(6, 12, 34), arrow(52, 'steel', '#141018', '#c4182a', 'ebony'))) + g(tr(40, 46), drop(0.8, '#c4182a')) + g(tr(46, 52), drop(0.55, '#c4182a')),
+  };
+  // a few compositions sit small in the tile: enlarge them around the centre
+  const BOOST = { rod: 1.18, flare: 1.15, mortar: 1.12, ballista: 1.1, observe: 1.1, relic: 1.06, gatling: 1.05, venom: 1.04 };
+  // ---------- frame by tier ----------
+  const frame = (tier, fam) => {
+    const m = tier === 3 ? 'gold' : tier === 2 ? 'silver' : 'bronze', w = tier === 3 ? 3.4 : tier === 2 ? 2.8 : 2.4;
+    let f = `<rect x="${w / 2 + 0.3}" y="${w / 2 + 0.3}" width="${63.4 - w}" height="${63.4 - w}" rx="10" fill="none" stroke="url(#mh-${m})" stroke-width="${w}"/><rect x="${w / 2 + 0.3}" y="${w / 2 + 0.3}" width="${63.4 - w}" height="${63.4 - w}" rx="10" fill="none" stroke="${INK}" stroke-width=".7"/><rect x="${w + 0.9}" y="${w + 0.9}" width="${62.2 - w * 2}" height="${62.2 - w * 2}" rx="8" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1"/>`;
+    const corners = [[5.4, 5.4], [58.6, 5.4], [5.4, 58.6], [58.6, 58.6]];
+    if (tier === 1) f += corners.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="url(#s-bronze)" stroke="${INK}" stroke-width=".5"/>`).join('');
+    if (tier === 2) f += corners.map(([x, y]) => `<path d="M${x} ${y - 3}L${x + 3} ${y}L${x} ${y + 3}L${x - 3} ${y}Z" fill="url(#mh-silver)" stroke="${INK}" stroke-width=".6"/>`).join('');
+    if (tier === 3) f += corners.map(([x, y]) => g(`translate(${x} ${y})`, gem(2.8))).join('') + `<path d="M26 1.2L32-1.5L38 1.2L32 5Z" fill="url(#mh-gold)" stroke="${INK}" stroke-width=".7" transform="translate(0 1)"/>`;
+    return f;
+  };
+  const cache = {};
+  const svg = k => {
+    const w = WEAPONS[k], fam = (FAMILIES[w.fam] || {}).color || '#d8d2c2';
+    const art = (ART[k] || ART.iron)();
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${defs(fam)}`
+      + `<rect x="1" y="1" width="62" height="62" rx="11" fill="url(#bg)"/><path d="M8 8L56 56M56 8L8 56" stroke="${fam}" stroke-opacity=".06" stroke-width="10"/>`
+      + `<g transform="translate(32 32) scale(${0.9 * (BOOST[k] || 1)}) translate(-32 -32)">${art}</g>${frame(w.tier, fam)}</svg>`;
+  };
+  return {
+    svg,
+    url(k) { return cache[k] || (cache[k] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg(k))); },
+  };
+})();
+function weaponIcon(k, size = 40, cls = '') { return WEAPONS[k] ? `<img class="wic${cls ? ' ' + cls : ''}" src="${WIC.url(k)}" width="${size}" height="${size}" alt="" draggable="false">` : ''; }
+
 // ---- 17_ui.js ----
 // ============================================================
 // UI: menus, loot warehouse, HUD (icon skill bar), 3-tier shop, minimap, overlay, scoreboard
@@ -5112,8 +5304,28 @@ const windName = a => { const from = angNorm(a + PI), d = ['동', '남동', '남
 const UI = {
   opt: { size: 3, team: 0, diff: 'normal', weather: 'clear', exp: 'storm', pship: 'brig', pdiff: 'normal', quality: 'high', queue: 'normal' },
   shopTab: 'w1', shopOpen: false, nums: [], mmBg: null, uiT: 0, tipEl: null,
+  // every menu screen gets the same sheet: title bar (+ ✕), scrolling body, fixed action bar
+  buildSheets() {
+    for (const pn of $$('.screen > .panel')) {
+      if (pn.querySelector(':scope > .pb')) continue;
+      const kids = [...pn.children], h2 = kids.find(e => e.tagName === 'H2'), foot = kids.find(e => e.classList.contains('foot'));
+      const sub = h2 && h2.nextElementSibling && h2.nextElementSibling.matches('p.sub') ? h2.nextElementSibling : null;
+      const ph = document.createElement('div'), pb = document.createElement('div'); ph.className = 'ph'; pb.className = 'pb';
+      for (const e of kids) if (e !== h2 && e !== sub && e !== foot) pb.appendChild(e);
+      if (h2) ph.appendChild(h2); if (sub) ph.appendChild(sub);
+      ph.insertAdjacentHTML('beforeend', '<button class="px" data-back aria-label="닫기">✕</button>');
+      pn.prepend(ph); pn.insertBefore(pb, foot || null);
+    }
+    for (const id of ['scr-settings', 'scr-online']) { const pn = $('#' + id + ' > .panel'); if (pn) pn.classList.add('narrow'); }
+    const ht = $('#help-tabs'); if (ht) {
+      const show = k => { for (const c of ht.querySelectorAll('.chip')) c.classList.toggle('on', c.dataset.h === k); for (const sec of $$('#scr-help .hsec')) sec.classList.toggle('hidden', sec.dataset.h !== k); };
+      ht.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { Snd.ui('click'); show(c.dataset.h); } });
+      show(matchMedia('(pointer: coarse)').matches ? 'touch' : 'pc');
+    }
+  },
   init() {
     this.ov = $('#ov'); this.ctx = this.ov.getContext('2d'); this.mm = $('#mm'); this.mctx = this.mm.getContext('2d'); this.tipEl = $('#tip');
+    this.buildSheets();
     $$('[data-go]').forEach(b => b.onclick = () => { Snd.init(); Snd.ui('click'); this.screen(b.dataset.go); });
     $$('[data-back]').forEach(b => b.onclick = () => { Snd.ui('click'); this.screen(null); });
     $$('[data-opt]').forEach(row => row.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; Snd.ui('click'); this.setOpt(row.dataset.opt, c.dataset.v); }));
@@ -5326,9 +5538,9 @@ const UI = {
     $('#buffs').innerHTML = (inFog ? '<span style="background:#2a4a5a">해무 은폐 · 사격해도 안 들킴</span>' : '') + (exposed ? '<span style="background:#7a3a1a">위치 노출</span>' : '') + u.buffs.filter(b => bn[b.k]).map(b => `<span style="background:${bn[b.k][1]}">${bn[b.k][0]}${b.t < 100 ? ' ' + Math.ceil(b.t) : ''}</span>`).join('') + (p.cargo ? '<span style="background:#6a5a1a">무역 화물</span>' : '');
     for (let i = 0; i < 6; i++) {
       const el = $('#ws' + i), k = p.weapons[i];
-      if (!k) { if (el.dataset.k !== '') { el.innerHTML = ''; el.dataset.k = ''; el.style.background = ''; el.removeAttribute('data-tip'); } continue; }
+      if (!k) { if (el.dataset.k !== '') { el.innerHTML = ''; el.dataset.k = ''; el.style.background = ''; el.classList.remove('has-w'); el.removeAttribute('data-tip'); } continue; }
       const w = WEAPONS[k], wi = u.weapons.find(x => x.slot === i);
-      if (el.dataset.k !== k) { el.dataset.k = k; el.style.background = `linear-gradient(180deg,${FAMILIES[w.fam].color}55,#0c1828)`; el.innerHTML = `<div class="cd"></div><span>${shortName(w.name)}</span>${w.tier === 2 ? '<div class="t2"></div>' : w.tier === 3 ? '<div class="t3"></div>' : ''}`; el.dataset.tip = this.weaponTip(k); }
+      if (el.dataset.k !== k) { el.dataset.k = k; el.style.background = ''; el.classList.add('has-w'); el.innerHTML = `<div class="cd"></div>${weaponIcon(k, 64, 'fill')}`; el.dataset.tip = this.weaponTip(k); }
       if (wi) el.firstChild.style.setProperty('--p', (clamp(wi.t / w.cd, 0, 1) * 100) + '%');
     }
     $('#specs').innerHTML = Object.entries(u.fam || {}).filter(([f, n]) => n >= 2).map(([f, n]) => `<span style="color:${FAMILIES[f].color}" data-tip="<b>${FAMILIES[f].name} 전문화 ${n}</b><br>피해 +${famBonus(n) * 100}%${n >= 3 ? '<br>' + FAMILIES[f].perk : ''}">${FAMILIES[f].name} ${n}</span>`).join('');
@@ -5382,7 +5594,7 @@ const UI = {
   tgtTag(w) { return w.tgt === 'ship' ? '<span class="tag" style="background:#5a2a2a;color:#ffc9c0">함선 전용</span>' : w.tgt === 'struct' ? '<span class="tag" style="background:#5a4020;color:#ffe0b0">건물 전용</span>' : '<span class="tag">전체</span>'; },
   weaponTip(k) {
     const w = WEAPONS[k], arc = '360°';
-    return `<b>${w.name}</b> <span class="tag" style="color:${FAMILIES[w.fam].color}">${FAMILIES[w.fam].name}</span> ${this.tgtTag(w)}${w.silent ? ' <span class="tag" style="background:#3a2a6a;color:#d8ccff">은밀</span>' : ''}<br>${w.tier}차 · 피해 ${w.dmg} · 재장전 ${w.cd}초 · 사거리 ${w.range}m · ${arc}<br>${w.desc}${reactionTxt(w)}${w.tier > 1 ? `<br><span class="gold-t">조합: ${w.recipe.map(r => WEAPONS[r].name).join(' + ')} + ${w.rc}G</span>` : ''}${w.into.length ? `<br><span class="meta">→ ${w.into.map(r => WEAPONS[r].name).join(', ')}</span>` : ''}`;
+    return `<div class="tiph">${weaponIcon(k, 46)}<div><b>${w.name}</b><br><span class="tag" style="color:${FAMILIES[w.fam].color}">${FAMILIES[w.fam].name}</span> ${this.tgtTag(w)}${w.silent ? ' <span class="tag" style="background:#3a2a6a;color:#d8ccff">은밀</span>' : ''}</div></div>${w.tier}차 · 피해 ${w.dmg} · 재장전 ${w.cd}초 · 사거리 ${w.range}m · ${arc}<br>${w.desc}${reactionTxt(w)}${w.tier > 1 ? `<br><span class="gold-t">조합: ${w.recipe.map(r => WEAPONS[r].name).join(' + ')} + ${w.rc}G</span>` : ''}${w.into.length ? `<br><span class="meta">→ ${w.into.map(r => WEAPONS[r].name).join(', ')}</span>` : ''}`;
   },
 
   // ---------------- shop ----------------
@@ -5397,7 +5609,8 @@ const UI = {
     $('#shoptabs').innerHTML = tabs.map(([k, n]) => `<button class="chip${this.shopTab === k ? ' on' : ''}" data-tab="${k}">${n}</button>`).join('');
     const S = SHIPS[p.ship], recTree = new Set(); const walk = k => { recTree.add(k); const w = WEAPONS[k]; if (w.tier > 1) w.recipe.forEach(walk); }; S.plan.forEach(walk);
     const cnt = famCounts(p);
-    const item = o => `<div class="item${o.rec ? ' rec' : ''}${o.owned ? ' owned' : ''}"><div class="hd"><b>${o.name}</b><span class="gold-t">${o.cost !== undefined ? Math.round(o.cost) + 'G' : ''}</span></div>${o.meta ? `<div class="meta">${o.meta}</div>` : ''}<div class="ds">${o.desc}</div><div class="ft"><span>${o.tags || ''}</span>${o.btn}</div></div>`;
+    const item = o => { const top = `<div class="hd"><b>${o.name}</b><span class="gold-t">${o.cost !== undefined ? Math.round(o.cost) + 'G' : ''}</span></div>${o.meta ? `<div class="meta">${o.meta}</div>` : ''}`;
+      return `<div class="item${o.rec ? ' rec' : ''}${o.owned ? ' owned' : ''}">${o.icon ? `<div class="ihead">${o.icon}<div class="ihx">${top}</div></div>` : top}<div class="ds">${o.desc}</div><div class="ft"><span>${o.tags || ''}</span>${o.btn}</div></div>`; };
     const buyBtn = (act, key, cost, label = '구매') => `<button class="btn${p.gold >= cost && can ? ' gold' : ''}" data-act="${act}" data-key="${key}" ${!can || p.gold < cost ? 'disabled' : ''}>${label}</button>`;
     let h = '';
     if (this.shopTab[0] === 'w') {
@@ -5406,10 +5619,10 @@ const UI = {
         const w = WEAPONS[k]; if (w.tier !== tier) continue;
         const { cost, use } = G.resolveBuy(p, k);
         const usedSet = new Set(use.map(i => p.weapons[i]));
-        const recipe = w.tier > 1 ? `<div style="margin-top:4px">${w.recipe.map(r => `<span class="tag${p.weapons.includes(r) ? ' g' : ''}">${p.weapons.includes(r) ? '✓ ' : ''}${WEAPONS[r].name}</span>`).join('')}<span class="tag y">+${w.rc}G</span></div>` : '';
-        const into = w.into.length ? `<div class="meta" style="margin-top:3px">→ 조합처: ${w.into.map(r => WEAPONS[r].name).join(', ')}</div>` : '';
+        const recipe = w.tier > 1 ? `<div style="margin-top:4px">${w.recipe.map(r => `<span class="tag wt${p.weapons.includes(r) ? ' g' : ''}">${weaponIcon(r, 18)}${p.weapons.includes(r) ? '✓ ' : ''}${WEAPONS[r].name}</span>`).join('')}<span class="tag y">+${w.rc}G</span></div>` : '';
+        const into = w.into.length ? `<div class="meta" style="margin-top:3px">→ 조합처: ${w.into.map(r => `<span class="wt-in">${weaponIcon(r, 16)}${WEAPONS[r].name}</span>`).join(' ')}</div>` : '';
         const arc = '360°';
-        h += item({ name: w.name, cost, rec: recTree.has(k), meta: `<span style="color:${FAMILIES[w.fam].color}">${FAMILIES[w.fam].name}</span> · 피해 ${w.dmg} · ${w.cd}초 · ${w.range}m · ${arc}${cnt[w.fam] ? ` · 보유 ${cnt[w.fam]}` : ''}`, desc: w.desc + reactionTxt(w) + recipe + into, tags: (recTree.has(k) ? '<span class="tag g">추천</span>' : '') + this.tgtTag(w) + (w.silent ? '<span class="tag" style="background:#3a2a6a;color:#d8ccff">은밀</span>' : ''), btn: buyBtn('w', k, cost, use.length ? '조합' : '구매') });
+        h += item({ icon: weaponIcon(k, 54), name: w.name, cost, rec: recTree.has(k), meta: `<span style="color:${FAMILIES[w.fam].color}">${FAMILIES[w.fam].name}</span> · 피해 ${w.dmg} · ${w.cd}초 · ${w.range}m · ${arc}${cnt[w.fam] ? ` · 보유 ${cnt[w.fam]}` : ''}`, desc: w.desc + reactionTxt(w) + recipe + into, tags: (recTree.has(k) ? '<span class="tag g">추천</span>' : '') + this.tgtTag(w) + (w.silent ? '<span class="tag" style="background:#3a2a6a;color:#d8ccff">은밀</span>' : ''), btn: buyBtn('w', k, cost, use.length ? '조합' : '구매') });
       }
     } else if (this.shopTab === 'equip') {
       for (const k in EQUIP) { const e = EQUIP[k], owned = p.equip[e.slot] === k, old = p.equip[e.slot], cost = e.cost - (old && !owned ? (EQUIP[old].cost * 0.5) : 0);
@@ -5426,9 +5639,9 @@ const UI = {
       if (G.mode === 'arena') h += item({ name: '무역 화물', cost: 250, meta: '무역 항해 임무', desc: '화물을 싣고 지도 모서리의 무역항(좌상단·우하단)에 전달하면 600골드 + 경험치. 화물을 실으면 속도 -15%, 격침되면 적이 250골드를 가져갑니다.', btn: p.cargo ? '<span class="tag y">운송 중</span>' : buyBtn('cargo', 'cargo', 250, '선적') });
     }
     const rr = this.recNext();
-    if (rr) h = `<div class="item rec" style="grid-column:1/-1;display:flex;align-items:center;gap:10px"><b style="flex:1">원클릭 추천 구매 — ${esc(rr.name)} <span class="gold-t">${rr.it.k === 'sell' ? '' : Math.round(rr.cost) + 'G'}</span></b><button class="btn${can && p.gold >= rr.cost ? ' gold' : ''}" data-act="rec" ${can && p.gold >= rr.cost ? '' : 'disabled'}>${rr.it.k === 'sell' ? '판매' : '구매'}</button></div>` + h;
+    if (rr) h = `<div class="item rec recrow" style="grid-column:1/-1">${rr.it.k === 'weapon' ? weaponIcon(rr.it.key, 40) : ''}<b style="flex:1">원클릭 추천 구매 — ${esc(rr.name)} <span class="gold-t">${rr.it.k === 'sell' ? '' : Math.round(rr.cost) + 'G'}</span></b><button class="btn${can && p.gold >= rr.cost ? ' gold' : ''}" data-act="rec" ${can && p.gold >= rr.cost ? '' : 'disabled'}>${rr.it.k === 'sell' ? '판매' : '구매'}</button></div>` + h;
     $('#shopbody').innerHTML = h;
-    $('#loadout').innerHTML = '<b style="margin-right:4px">보유 무기 (눌러서 50% 판매)</b>' + p.weapons.map((k, i) => k ? `<div class="slot" data-act="sw" data-key="${i}" style="background:linear-gradient(180deg,${FAMILIES[WEAPONS[k].fam].color}55,#0c1828)" data-tip="${esc(this.weaponTip(k))}<br><i>눌러서 ${Math.round(WEAPONS[k].cost / 2)}G에 판매</i>">${shortName(WEAPONS[k].name)}${WEAPONS[k].tier === 2 ? '<div class="t2"></div>' : WEAPONS[k].tier === 3 ? '<div class="t3"></div>' : ''}</div>` : '<div class="slot"></div>').join('');
+    $('#loadout').innerHTML = '<b class="lo-l">보유 무기<span class="meta"> · 눌러서 50% 판매</span></b>' + p.weapons.map((k, i) => k ? `<div class="slot has-w" data-act="sw" data-key="${i}" data-tip="${esc(this.weaponTip(k))}<br><i>눌러서 ${Math.round(WEAPONS[k].cost / 2)}G에 판매</i>">${weaponIcon(k, 64, 'fill')}</div>` : '<div class="slot"></div>').join('');
   },
   shopClick(e) {
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
@@ -5464,7 +5677,7 @@ const UI = {
       parts.push(`<div class="box gg"><h4>팀 골드 격차 (우리 − 상대) · 최종 ${last >= 0 ? '+' : ''}${Math.round(last)}G</h4><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><clipPath id="cu"><rect width="${W}" height="${H / 2}"/></clipPath><clipPath id="cd"><rect y="${H / 2}" width="${W}" height="${H / 2}"/></clipPath></defs><path d="${area}" fill="rgba(90,160,255,.35)" clip-path="url(#cu)"/><path d="${area}" fill="rgba(255,90,80,.35)" clip-path="url(#cd)"/><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/><path d="${path}" fill="none" stroke="#ffe2a0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>`);
     }
     const ws = Object.entries(S.dmgW).sort((a, b) => b[1] - a[1]).slice(0, 6), top = ws.length ? ws[0][1] : 1;
-    if (ws.length) parts.push(`<div class="box"><h4>무기별 피해량</h4><div class="wb">${ws.map(([k, v]) => `<span>${k === '_skill' ? '함선 스킬' : WEAPONS[k] ? WEAPONS[k].name : k}</span><i style="width:${Math.max(3, v / top * 100)}%"></i><span>${v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)}</span>`).join('')}</div></div>`);
+    if (ws.length) parts.push(`<div class="box"><h4>무기별 피해량</h4><div class="wb">${ws.map(([k, v]) => `<span class="wbn">${WEAPONS[k] ? weaponIcon(k, 22) : ''}${k === '_skill' ? '함선 스킬' : WEAPONS[k] ? WEAPONS[k].name : k}</span><i style="width:${Math.max(3, v / top * 100)}%"></i><span>${v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v)}</span>`).join('')}</div></div>`);
     parts.push(`<div class="box cnt"><div><b>${S.sweet}</b>★ 스위트 스폿</div><div><b>${S.react}</b>원소 반응</div><div><b>${S.plunder}</b>약탈</div><div><b>${S.structD >= 1000 ? Math.round(S.structD / 100) / 10 + "k" : Math.round(S.structD)}</b>구조물 피해</div></div>`);
     if (G.mode === 'arena') {
       const ranked = G.players.slice().sort((a, b) => G.mvpScore(b) - G.mvpScore(a)), wt = G.winner !== undefined ? G.winner : me.team, mvp = ranked.find(q => q.team === wt) || ranked[0], pos = ranked.indexOf(me) + 1;
