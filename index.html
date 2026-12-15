@@ -207,7 +207,7 @@ input[type=range]{width:min(260px,100%);accent-color:var(--brass)}
 </div></div>
 <div id="scr-settings" class="screen hidden"><div class="panel">
   <h2>설정</h2>
-  <div class="field"><label>그래픽 품질</label><div class="row" data-opt="quality"><button class="chip" data-v="high">높음</button><button class="chip" data-v="medium">중간</button><button class="chip" data-v="low">낮음 (모바일 절전)</button></div><div id="gfx-diag" style="font-size:11px;opacity:.55;margin-top:4px"></div></div>
+  <div class="field"><label>그래픽 품질</label><div class="row" data-opt="quality"><button class="chip" data-v="high">높음</button><button class="chip" data-v="medium">중간</button><button class="chip" data-v="low">낮음 (모바일 절전)</button></div><div id="gfx-diag" style="font-size:11px;opacity:.55;margin-top:4px"></div><div id="ver-line" style="font-size:11px;opacity:.55;margin-top:2px">버전 v3.2.1 · 빌드 1a6dbe</div></div>
   <div class="field"><label>전체 볼륨</label><input type="range" id="vol" min="0" max="1" step="0.05"></div>
   <div class="field"><label>음악 · 함장 보이스 · 피해 숫자</label><div class="row"><button class="chip" id="t-music">음악</button><button class="chip" id="t-voice">함장 보이스</button><button class="chip" id="t-dmg">피해 숫자</button><button class="chip" id="t-rain">렌즈 빗방울</button><button class="chip" id="t-autoq">프레임 저하 시 자동 품질 낮춤</button></div></div>
   <div class="foot"><span></span><button class="btn gold" data-back>확인</button></div>
@@ -1981,7 +1981,7 @@ void main(){
     p.x += sin(u_time * 2.6 + ph) * 0.18 * h * (1.0 - duck);
     p.y -= h * 0.45 * duck;
   }
-  if (u_flap > 0.0) p.y += abs(p.z) * sin(u_time * u_flap + a_pos.x) * 0.55;
+  if (u_flap > 0.0) p.y += min(abs(p.z), 3.0) * sin(u_time * u_flap + a_pos.x) * 0.55; // gull wings only: capped to a wingspan
   mat4 M = u_model;
 #ifdef INST
   float c = cos(a_ir), s = sin(a_ir), k = a_ip.w;
@@ -2924,6 +2924,9 @@ const R = {
       if (u.u_windL) gl.uniform2f(u.u_windL, d.wl ? d.wl[0] : 1, d.wl ? d.wl[1] : 0);
       d.mesh.draw();
     }
+    // per-draw vertex animation must not leak into whatever this program draws next (terrain, props):
+    // a gull's wing flap left on once threw the islands hundreds of metres into the air
+    if (u.u_flap) gl.uniform1f(u.u_flap, 0); if (u.u_crew) gl.uniform1f(u.u_crew, 0);
   },
   // wake buffer: advance the wave equation at a fixed rate, scrolling the window with the camera
   updateWake(dt, src) {
@@ -2983,7 +2986,7 @@ const R = {
     }
     // ---- wakes ----
     this.updateWake(dt, scene.wake || []);
-    const plain = P => { gl.uniform3fv(P.u.u_team, [1, 1, 1]); gl.uniform1f(P.u.u_flash, 0); gl.uniform1f(P.u.u_alpha, 1); gl.uniform3fv(P.u.u_tint, [1, 1, 1]); gl.uniform3fv(P.u.u_sailTint, [1, 1, 1]); if (P.u.u_emblem) gl.uniform1f(P.u.u_emblem, 0); if (P.u.u_burn) gl.uniform1f(P.u.u_burn, 0); };
+    const plain = P => { gl.uniform3fv(P.u.u_team, [1, 1, 1]); gl.uniform1f(P.u.u_flash, 0); gl.uniform1f(P.u.u_alpha, 1); gl.uniform3fv(P.u.u_tint, [1, 1, 1]); gl.uniform3fv(P.u.u_sailTint, [1, 1, 1]); if (P.u.u_emblem) gl.uniform1f(P.u.u_emblem, 0); if (P.u.u_burn) gl.uniform1f(P.u.u_burn, 0); if (P.u.u_flap) gl.uniform1f(P.u.u_flap, 0); if (P.u.u_crew) gl.uniform1f(P.u.u_crew, 0); };
     // ---- planar reflection: the scene mirrored in y = 0, half resolution ----
     if (this.q.refl) {
       const mir = M4.mul(Cam.vp, new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
